@@ -42,6 +42,7 @@ def load(path: Path) -> dict:
     d.setdefault("cash_available", 0.0)
     d.setdefault("open_positions", {})
     d.setdefault("stop_loss_orders", {})
+    d.setdefault("trades", [])   # dated ledger used by the benchmark comparison
     return d
 
 
@@ -76,7 +77,22 @@ _ALIASES = {
 
 
 def _num(x) -> float:
-    return float(str(x).replace("$", "").replace(",", "").strip())
+    """'$1,234.50' -> 1234.5; accounting negatives '($255.54)' -> -255.54."""
+    t = str(x).replace("$", "").replace(",", "").strip()
+    if t.startswith("(") and t.endswith(")"):
+        return -float(t[1:-1].strip())
+    return float(t)
+
+
+def _trade_date(settle) -> str:
+    """broker lists SETTLEMENT dates; US equities settle T+1, so the trade happened the
+    previous business day (ignores market holidays)."""
+    from datetime import timedelta
+    d = date.fromisoformat(_iso(settle))
+    d -= timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d.isoformat()
 
 
 def parse_fills(text: str) -> list:
@@ -109,8 +125,12 @@ def parse_fills(text: str) -> list:
         raise ValueError(f"Header is missing column(s): {', '.join(missing)}. "
                          f"Found: {', '.join(header)}")
     fills = []
+    act = header.index("trade action") if "trade action" in header else None
     for n, ln in enumerate(lines[1:], start=2):
         cells = split(ln)
+        if act is not None and act < len(cells) and cells[act].strip().upper() == "SELL":
+            raise ValueError(f"Row {n} is a SELL. Record sales in section 3 (sales), "
+                             f"not as purchases.")
         try:
             f = {"ticker": cells[col["ticker"]].upper().strip(),
                  "shares": _num(cells[col["shares"]]),
@@ -125,8 +145,28 @@ def parse_fills(text: str) -> list:
     return fills
 
 
+def _iso(s) -> str:
+    """Best-effort conversion of a broker date string to YYYY-MM-DD (today if unreadable)."""
+    from datetime import datetime
+    for fmt in ("%Y-%m-%d", "%m/%d/%Y", "%m/%d/%y", "%m-%d-%Y"):
+        try:
+            return datetime.strptime(str(s).strip(), fmt).date().isoformat()
+        except ValueError:
+            pass
+    return date.today().isoformat()
+
+
+def _log_trade(d: dict, side: str, t: str, shares: float, price: float,
+               amount: float, trade_date=None) -> None:
+    d.setdefault("trades", []).append({
+        "date": _iso(trade_date) if trade_date else date.today().isoformat(),
+        "side": side, "ticker": t, "shares": shares,
+        "price": round(price, 4), "amount": round(amount, 2)})
+
+
 def apply_buy(d: dict, t: str, shares: float, price: float,
-              stop: float | None = None, force: bool = False) -> float:
+              stop: float | None = None, force: bool = False,
+              trade_date=None) -> float:
     """Record one buy fill into d (mutates). Returns the cost. Raises ValueError."""
     if shares <= 0 or price <= 0:
         raise ValueError(f"{t}: shares and price must be > 0")
@@ -147,6 +187,7 @@ def apply_buy(d: dict, t: str, shares: float, price: float,
     if pos[t].get("stop") is not None:
         d["stop_loss_orders"][t] = pos[t]["stop"]
     d["cash_available"] = round(d["cash_available"] - cost, 2)
+    _log_trade(d, "BUY", t, shares, price, cost, trade_date)
     return cost
 
 
@@ -167,9 +208,188 @@ def import_fills(d: dict, fills: list, force: bool = False,
         if key in log and not allow_duplicates:
             report.append(f"SKIPPED duplicate: {f['ticker']} {f['shares']:g} @ ${f['price']:,.2f}")
             continue
-        cost = apply_buy(work, f["ticker"], f["shares"], f["price"], force=force)
+        cost = apply_buy(work, f["ticker"], f["shares"], f["price"], force=force,
+                         trade_date=f.get("date"))
         log.append(key)
         report.append(f"BOUGHT {f['ticker']}: {f['shares']:g} @ ${f['price']:,.2f} = ${cost:,.2f}")
+    d.clear()
+    d.update(work)
+    return report
+
+
+def parse_sells(text: str, include_buys: bool = False) -> list:
+    """Parse pasted/uploaded broker SELL executions into
+    [{ticker, shares, price, date?, amount?}].
+
+    Handles the broker account-activity export (Settlement date, Description, Type,
+    Symbol/ CUSIP, Quantity, Price, Amount): sales have a NEGATIVE quantity, total /
+    blank-symbol rows are ignored, and Amount (net of fees) is used as the cash proceeds.
+    Also handles simple Stock, Shares, Price files. With Trade Action / Status columns
+    only filled SELL rows are used.
+    """
+    import csv
+    lines = [ln for ln in text.replace("\r", "").split("\n") if ln.strip()]
+
+    def split(ln):
+        if "\t" in ln:
+            return [c.strip() for c in ln.split("\t")]
+        if "," in ln:
+            return [c.strip() for c in next(csv.reader([ln]))]
+        return ln.split()
+
+    aliases = {
+        "ticker": _ALIASES["ticker"] + ("symbol/ cusip", "symbol/cusip"),
+        "shares": _ALIASES["shares"],
+        "price": _ALIASES["price"],
+        "date": _ALIASES["date"] + ("settlement date", "settlement"),
+        "amount": ("amount", "net amount", "proceeds"),
+    }
+
+    def find_cols(h):
+        col = {}
+        for key, names in aliases.items():
+            for i, name in enumerate(h):
+                if name in names:
+                    col[key] = i
+                    break
+        return col
+
+    # Skip any title/preamble lines above the header row.
+    start = None
+    for i, ln in enumerate(lines):
+        h = [c.strip().lower().lstrip("﻿") for c in split(ln)]
+        if all(k in find_cols(h) for k in ("ticker", "shares", "price")):
+            start, header = i, h
+            break
+    if start is None:
+        raise ValueError("Header row not found. Need Symbol/Stock, Quantity/Shares and "
+                         "Price columns.")
+    col = find_cols(header)
+    act = header.index("trade action") if "trade action" in header else None
+    stat = header.index("status") if "status" in header else None
+    desc = header.index("description") if "description" in header else None
+    sells = []
+    for n, ln in enumerate(lines[start + 1:], start=start + 2):
+        cells = split(ln)
+        try:
+            sym = cells[col["ticker"]].strip() if col["ticker"] < len(cells) else ""
+            if not sym:          # "Total Nov 2026" and blank rows
+                continue
+            if act is not None and cells[act].strip().upper() not in (
+                    ("SELL", "BUY") if include_buys else ("SELL",)):
+                continue
+            if stat is not None and cells[stat].strip().upper() not in (
+                    "FILLED", "EXECUTED", "CLOSED", "COMPLETE", "COMPLETED"):
+                continue
+            if desc is not None and act is None and (
+                    col["shares"] >= len(cells)
+                    or cells[col["shares"]].strip() in ("", "--")):
+                continue                            # dividends/interest: no quantity
+            qty = _num(cells[col["shares"]])
+            is_buy = False
+            if act is None and desc is not None:   # activity export: mixed row types
+                d_txt = cells[desc].strip().lower()
+                is_sale = qty < 0 or d_txt.startswith("sale")
+                is_buy = include_buys and qty > 0 and d_txt.startswith(("purchase", "buy"))
+                if not (is_sale or is_buy):
+                    continue                        # dividends, interest, transfers, etc.
+            elif include_buys and act is not None:
+                is_buy = cells[act].strip().upper() == "BUY"
+            s = {"ticker": sym.upper(), "shares": abs(qty),
+                 "price": _num(cells[col["price"]]), "side": "BUY" if is_buy else "SELL"}
+            if "date" in col and col["date"] < len(cells) and cells[col["date"]]:
+                s["date"] = cells[col["date"]].strip()
+                if header[col["date"]].startswith("settlement"):
+                    s["date"] = _trade_date(s["date"])
+            if "amount" in col and col["amount"] < len(cells) and cells[col["amount"]]:
+                s["amount"] = abs(_num(cells[col["amount"]]))
+        except (IndexError, ValueError):
+            raise ValueError(f"Row {n} could not be read: {ln!r}")
+        if not s["ticker"].isalpha() or s["shares"] <= 0 or s["price"] <= 0:
+            raise ValueError(f"Row {n} has an invalid ticker, share count or price: {ln!r}")
+        sells.append(s)
+    if not sells:
+        raise ValueError("No SELL rows found in this file.")
+    return sells
+
+
+def import_history(d: dict, rows: list) -> list:
+    """Merge broker trade history (from parse_sells(include_buys=True)) into the ledger.
+
+    HISTORY ONLY: cash and open positions are NOT changed. Rows are matched to existing
+    ledger entries by ticker/side/shares/price (any date) so nothing is double counted;
+    a matched entry just takes the broker's date. Returns report lines.
+    """
+    led = d.setdefault("trades", [])
+    report = []
+    for r in rows:
+        amt = r.get("amount") or r["shares"] * r["price"]
+        new = {"date": _iso(r.get("date")), "side": r["side"], "ticker": r["ticker"],
+               "shares": r["shares"], "price": round(r["price"], 4), "amount": round(amt, 2)}
+        same = [t for t in led if t["ticker"] == new["ticker"] and t["side"] == new["side"]
+                and abs(t["shares"] - new["shares"]) < 1e-9
+                and abs(t["price"] - new["price"]) < 0.005]
+        exact = [t for t in same if t["date"] == new["date"]]
+        if exact:
+            report.append(f"already recorded: {new['side']} {new['ticker']} {new['date']}")
+        elif same:
+            same[0].update(date=new["date"], amount=new["amount"])
+            report.append(f"date corrected: {new['side']} {new['ticker']} -> {new['date']}")
+        else:
+            led.append(new)
+            report.append(f"added: {new['side']} {new['ticker']} {new['shares']:g} @ "
+                          f"${new['price']:,.2f} on {new['date']}")
+    led.sort(key=lambda t: t["date"])
+    return report
+
+
+def apply_sell(d: dict, t: str, shares: float, price: float, force: bool = False,
+               proceeds: float | None = None, trade_date=None) -> float:
+    """Record one sell fill into d (mutates). Returns proceeds. Raises ValueError."""
+    if shares <= 0 or price <= 0:
+        raise ValueError(f"{t}: shares and price must be > 0")
+    cur = d["open_positions"].get(t)
+    if not cur:
+        raise ValueError(f"{t} is not an open position.")
+    held = cur.get("shares") or 0
+    if shares > held + 1e-9 and not force:
+        raise ValueError(f"{t}: selling {shares:g} but only {held:g} held")
+    if proceeds is None:
+        proceeds = shares * price
+    d["cash_available"] = round(d["cash_available"] + proceeds, 2)
+    _log_trade(d, "SELL", t, shares, price, proceeds, trade_date)
+    remaining = held - shares
+    if remaining <= 1e-9:
+        d["open_positions"].pop(t, None)
+        d["stop_loss_orders"].pop(t, None)
+    else:
+        cur["shares"] = remaining
+    return proceeds
+
+
+def import_sells(d: dict, sells: list, force: bool = False,
+                 allow_duplicates: bool = False) -> list:
+    """Apply a batch of sell fills to d ALL-OR-NOTHING. Returns report lines.
+
+    Identical sells already imported (ticker/shares/price/date) are skipped so the same
+    download cannot be applied twice. On any error d is untouched and ValueError raised.
+    """
+    import copy
+    work = copy.deepcopy(d)
+    log = work.setdefault("fills_log", [])
+    report = []
+    for s in sells:
+        key = f"SELL|{s['ticker']}|{s['shares']:g}|{s['price']:.4f}|{s.get('date', '')}"
+        if key in log and not allow_duplicates:
+            report.append(f"SKIPPED duplicate: {s['ticker']} {s['shares']:g} @ ${s['price']:,.2f}")
+            continue
+        basis = (work["open_positions"].get(s["ticker"]) or {}).get("cost_basis")
+        proceeds = apply_sell(work, s["ticker"], s["shares"], s["price"], force=force,
+                              proceeds=s.get("amount"), trade_date=s.get("date"))
+        log.append(key)
+        pl = f", P/L ${proceeds - s['shares'] * basis:+,.2f}" if basis else ""
+        report.append(f"SOLD {s['ticker']}: {s['shares']:g} @ ${s['price']:,.2f} "
+                      f"= ${proceeds:,.2f}{pl}")
     d.clear()
     d.update(work)
     return report
@@ -185,6 +405,85 @@ def set_stop(d: dict, t: str, stop: float) -> None:
     d["stop_loss_orders"][t] = stop
 
 
+_STOP_ALIASES = {
+    "ticker": _ALIASES["ticker"],
+    "stop": ("stop", "stop price", "stop trigger", "stop trigger price", "trigger price",
+             "trigger", "trailing stop", "trailing stop price", "stop loss", "stop_price"),
+}
+
+
+def parse_stops(text: str) -> list:
+    """Parse pasted/uploaded stop orders into [{ticker, stop}, ...].
+
+    Needs a header row with a ticker column (Stock/Symbol/Ticker) and a stop column
+    (Stop/Stop Price/Trigger Price/Trailing Stop...). Extra columns are ignored.
+    """
+    import csv
+    import re
+    lines = [ln for ln in text.replace("\r", "").split("\n") if ln.strip()]
+    if len(lines) < 2:
+        raise ValueError("Need a header row and at least one stop.")
+
+    def split(ln):
+        if "\t" in ln:
+            return [c.strip() for c in ln.split("\t")]
+        if "," in ln:
+            return [c.strip() for c in next(csv.reader([ln]))]
+        return ln.split()
+
+    header = [h.strip().lower().lstrip("﻿") for h in split(lines[0])]
+    col = {}
+    for key, names in _STOP_ALIASES.items():
+        for i, h in enumerate(header):
+            if h in names:
+                col[key] = i
+                break
+    # broker order export: no stop column; the price sits in the Order Type text
+    # ("... Stop price: $29.22"). Only OPEN SELL orders are used.
+    merrill = "stop" not in col and "order type" in header
+    missing = [k for k in ("ticker", "stop") if k not in col and not (k == "stop" and merrill)]
+    if missing:
+        raise ValueError(f"Header is missing column(s): {', '.join(missing)}. "
+                         f"Found: {', '.join(header)}")
+    act = header.index("trade action") if "trade action" in header else None
+    stat = header.index("status") if "status" in header else None
+    stops = []
+    for n, ln in enumerate(lines[1:], start=2):
+        cells = split(ln)
+        try:
+            if act is not None and cells[act].strip().upper() != "SELL":
+                continue
+            if stat is not None and cells[stat].strip().upper() != "OPEN":
+                continue
+            if merrill:
+                m = re.search(r"stop price:\s*\$?([\d,]+\.?\d*)", cells[header.index("order type")], re.I)
+                if not m:
+                    raise ValueError("no stop price")
+                price = _num(m.group(1))
+            else:
+                price = _num(cells[col["stop"]])
+            s = {"ticker": cells[col["ticker"]].upper().strip(), "stop": price}
+        except (IndexError, ValueError):
+            raise ValueError(f"Row {n} could not be read: {ln!r}")
+        if not s["ticker"].isalpha() or s["stop"] <= 0:
+            raise ValueError(f"Row {n} has an invalid ticker or stop price: {ln!r}")
+        stops.append(s)
+    return stops
+
+
+def import_stops(d: dict, stops: list) -> list:
+    """Apply a batch of stops ALL-OR-NOTHING. Returns report lines; raises ValueError."""
+    import copy
+    work = copy.deepcopy(d)
+    report = []
+    for s in stops:
+        set_stop(work, s["ticker"], s["stop"])
+        report.append(f"STOP {s['ticker']}: ${s['stop']:,.2f}")
+    d.clear()
+    d.update(work)
+    return report
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
@@ -194,8 +493,12 @@ def main() -> int:
     g.add_argument("--sell", metavar="TICKER", help="Record a sell fill")
     g.add_argument("--import", dest="import_file", type=Path, metavar="FILE",
                    help="Batch-record buy fills from a CSV/TSV file")
+    g.add_argument("--import-sells", type=Path, metavar="FILE",
+                   help="Batch-record broker sales from a CSV/TSV file")
     g.add_argument("--set-stop", metavar="TICKER",
                    help="Record a stop you have placed (use with --stop)")
+    g.add_argument("--import-stops", type=Path, metavar="FILE",
+                   help="Batch-record placed stops from a CSV/TSV file (Stock, Stop)")
     ap.add_argument("--shares", type=float, help="Shares filled")
     ap.add_argument("--all", action="store_true", help="With --sell: sell the whole position")
     ap.add_argument("--price", type=float, help="Fill price per share")
@@ -221,6 +524,22 @@ def main() -> int:
         try:
             text = a.import_file.read_text(encoding="utf-8-sig")
             print("\n".join(import_fills(d, parse_fills(text), force=a.force)))
+        except (ValueError, OSError) as e:
+            print(f"Import failed, nothing recorded: {e}")
+            return 1
+
+    elif a.import_sells:
+        try:
+            text = a.import_sells.read_text(encoding="utf-8-sig")
+            print("\n".join(import_sells(d, parse_sells(text), force=a.force)))
+        except (ValueError, OSError) as e:
+            print(f"Import failed, nothing recorded: {e}")
+            return 1
+
+    elif a.import_stops:
+        try:
+            text = a.import_stops.read_text(encoding="utf-8-sig")
+            print("\n".join(import_stops(d, parse_stops(text))))
         except (ValueError, OSError) as e:
             print(f"Import failed, nothing recorded: {e}")
             return 1
@@ -262,16 +581,11 @@ def main() -> int:
             if not qty or qty <= 0:
                 print("Give --shares N or --all for --sell.")
                 return 1
-            if qty > held and not a.force:
-                print(f"Selling {qty} but only {held} held (use --force).")
+            try:
+                apply_sell(d, t, qty, a.price, a.force)
+            except ValueError as e:
+                print(f"{e} (use --force).")
                 return 1
-            d["cash_available"] = round(d["cash_available"] + qty * a.price, 2)
-            remaining = held - qty
-            if remaining <= 0:
-                pos.pop(t, None)
-                d["stop_loss_orders"].pop(t, None)
-            else:
-                cur["shares"] = remaining
 
     show(d)
     if a.dry_run:

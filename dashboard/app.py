@@ -267,9 +267,9 @@ badge_map = {"green": st.success, "red": st.error,
 badge_fn = badge_map.get(action_color, st.info)
 badge_fn(f"**{selected_ticker} Recommendation: {action_label}**")
 
-tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
     "📈 Forecast", "📉 Backtest", "📰 Sentiment", "🎯 Strategy", "🎲 Monte Carlo", "💼 Portfolio",
-    "🧾 Record Fills"
+    "🧾 Record Fills", "🏁 vs Benchmark"
 ])
 
 # ── Tab 1: Forecast ───────────────────────────────────────────────────────────
@@ -690,7 +690,7 @@ with tab6:
             weights = pmc.get("weights", {})
 
             # Show portfolio composition
-            comp_cols = st.columns(portfolio_size)
+            comp_cols = st.columns(max(portfolio_size, len(tickers_in_portfolio), 1))
             for i, ticker in enumerate(tickers_in_portfolio):
                 with comp_cols[i]:
                     st.metric(
@@ -745,9 +745,12 @@ with tab6:
             if sectors:
                 st.markdown("**Sector Breakdown**")
                 sector_cols = st.columns(len(sectors))
+                # portfolio_size is only set when portfolio Monte Carlo exists; fall back
+                # to the sector counts so this section never depends on it.
+                _sector_total = sum(sectors.values()) or 0
                 for i, (sector, count) in enumerate(sectors.items()):
                     with sector_cols[i]:
-                        pct = (count / portfolio_size) * 100 if portfolio_size > 0 else 0
+                        pct = (count / _sector_total) * 100 if _sector_total > 0 else 0
                         st.metric(sector, f"{count} ({pct:.0f}%)")
 
             # Issues
@@ -992,6 +995,31 @@ with tab7:
     st.error("⚠️ **Confirm with the broker that the purchase is FINALIZED (settled) before "
              "placing the stop-limit order.** Use the Strategy tab's drift check to get the "
              "stop price from your actual fill.")
+    _stop_tpl = "Stock\tStop\n" + "".join(f"{t}\t\n" for t in _held)
+    _sup = st.file_uploader("Upload stop orders (CSV or TSV: Stock, Stop)",
+                            type=["csv", "tsv", "txt"], key="stops_upload")
+    _sdefault = _sup.getvalue().decode("utf-8-sig") if _sup else _stop_tpl
+    _stxt = st.text_area(
+        "…or paste / edit here. Columns: Stock, Stop (the trigger price you placed).",
+        value=_sdefault, height=120,
+        key=f"stops_text_{(_sup.file_id if _sup else 'tpl')}")
+    if _sup or _stxt.strip() != _stop_tpl.strip():
+        try:
+            _stops = _uc.parse_stops(_stxt)
+            _stp = _uc.load(_pos_file)
+            _uc.import_stops(_stp, _stops)
+            st.dataframe(pd.DataFrame(_stops), hide_index=True, width='stretch')
+            _sok = st.checkbox("These stops are placed with the broker", key="stops_confirm")
+            if st.button("Record stops", type="primary", disabled=not _sok):
+                _sl = _uc.load(_pos_file)
+                _sdone = _uc.import_stops(_sl, _stops)
+                _uc.save(_pos_file, _sl)
+                st.session_state["fills_msg"] = "Recorded:\n\n" + "\n\n".join(_sdone)
+                st.rerun()
+        except ValueError as _e:
+            st.error(f"Cannot record stops: {_e}")
+
+    st.markdown("**Or record one stop manually**")
     _need = [t for t, p in _held.items() if p.get("stop") is None] or list(_held)
     if _need:
         r1, r2 = st.columns(2)
@@ -1007,6 +1035,206 @@ with tab7:
                 st.success(f"Recorded stop ${_st_p:,.2f} for {_st_t}.")
             except ValueError as _e:
                 st.error(str(_e))
+
+    # ---- record sales (stop triggered / manual sell) --------------------------
+    st.markdown("**3. Record sales (stop triggered or manual sell)**")
+    st.caption("Upload the broker account-activity download (Settlement date, Description, "
+               "Type, Symbol/ CUSIP, Quantity, Price, Amount). Only sale rows (negative "
+               "quantity) are used, and the net Amount is added to cash. A simple "
+               "Stock, Shares, Price file also works. The position is reduced or closed.")
+    _sell_tpl = "Stock\tShares\tPrice\n" + "".join(
+        f"{t}\t{p.get('shares')}\t\n" for t, p in _held.items())
+    _slup = st.file_uploader("Upload sales (CSV or TSV)", type=["csv", "tsv", "txt"],
+                             key="sells_upload")
+    _sldefault = _slup.getvalue().decode("utf-8-sig") if _slup else _sell_tpl
+    _sltxt = st.text_area(
+        "…or paste / edit here. Enter the price you were actually sold at.",
+        value=_sldefault, height=120,
+        key=f"sells_text_{(_slup.file_id if _slup else 'tpl')}")
+    if _slup or _sltxt.strip() != _sell_tpl.strip():
+        try:
+            _sells = _uc.parse_sells(_sltxt)
+            _slp = _uc.load(_pos_file)
+            _sl_lines = _uc.import_sells(_slp, _sells)
+            _gain = _slp["cash_available"] - _state["cash_available"]
+            st.dataframe(pd.DataFrame(_sells), hide_index=True, width='stretch')
+            st.caption(f"Preview: adds ${_gain:,.2f}; cash after = "
+                       f"${_slp['cash_available']:,.2f}.  " + "  |  ".join(_sl_lines))
+            _slok = st.checkbox("These sales are broker-confirmed", key="sells_confirm")
+            if st.button("Record sales", type="primary", disabled=not _slok):
+                _sll = _uc.load(_pos_file)
+                _sldone = _uc.import_sells(_sll, _sells)
+                _uc.save(_pos_file, _sll)
+                st.session_state["fills_msg"] = "Recorded:\n\n" + "\n\n".join(_sldone)
+                st.rerun()
+        except ValueError as _e:
+            st.error(f"Cannot record sales: {_e}")
+
+# ── Tab 8: Results vs benchmark ───────────────────────────────────────────────
+with tab8:
+    import json
+    import time as _time
+    import plotly.graph_objects as _go
+    import benchmark as _bm
+
+    st.markdown("#### Are the trades beating the benchmark?")
+    st.caption("Every buy is mirrored by buying the **same dollars on the same date** in the "
+               "stock's sector ETF and in SPY; every sell sells the same fraction. Open "
+               "positions are marked to the latest close, so the gap is pure stock selection. "
+               "Dividends are ignored on both sides.")
+
+    with st.expander("Import broker trade history (exact dates and prices for benchmarking)"):
+        st.caption("Upload the broker account-activity download (CSV) for any months, "
+                   "e.g. October and November. Purchases and sales are added to the trade "
+                   "ledger used here. **History only: your cash and open positions are not "
+                   "changed.** Trades already recorded are matched, not duplicated, and "
+                   "take the broker's date. Broker dates are settlement dates, so they can "
+                   "be a day after the actual fill.")
+        _hups = st.file_uploader("broker activity files", type=["csv", "tsv", "txt"],
+                                 accept_multiple_files=True, key="hist_upload")
+        if _hups:
+            try:
+                _hrows = []
+                for _f in _hups:
+                    _hrows += _uc.parse_sells(_f.getvalue().decode("utf-8-sig"),
+                                              include_buys=True)
+                _hprev = _uc.load(_POS_FILE)
+                _hlines = _uc.import_history(_hprev, _hrows)
+                st.dataframe(pd.DataFrame(_hrows), hide_index=True, width='stretch')
+                st.caption("  |  ".join(_hlines))
+                if st.button("Add to trade ledger", type="primary", key="hist_go"):
+                    _hl = _uc.load(_POS_FILE)
+                    _hdone = _uc.import_history(_hl, _hrows)
+                    _uc.save(_POS_FILE, _hl)
+                    st.session_state.pop("bench_cache", None)
+                    st.session_state["fills_msg"] = ("Trade history imported:\n\n"
+                                                     + "\n\n".join(_hdone))
+                    st.rerun()
+            except ValueError as _e:
+                st.error(f"Cannot import history: {_e}")
+
+    _trades = _uc.load(_POS_FILE).get("trades", [])
+    if not _trades:
+        st.info("No trades in the ledger yet. Record fills on the Record Fills tab and they "
+                "will be measured here.")
+    else:
+        _sig = json.dumps(_trades, sort_keys=True)
+        _c = st.session_state.get("bench_cache")
+        _refresh = st.button("Refresh prices", key="bench_refresh")
+        if _refresh or not _c or _c["sig"] != _sig or _time.time() - _c["t"] > 900:
+            with st.spinner("Fetching prices…"):
+                try:
+                    _c = {"sig": _sig, "t": _time.time(), "res": _bm.evaluate(_trades)}
+                    st.session_state["bench_cache"] = _c
+                except Exception as _e:
+                    _c = None
+                    st.error(f"Could not fetch benchmark prices: {_e}")
+        if _c:
+            _r, _s = _c["res"], _c["res"]["summary"]
+            _beat_all = _s["beats_sector"] and _s["beats_spy"]
+            _msg = (f"As of {_s['as_of']}: portfolio **{_s['actual_ret']:+.2f}%** "
+                    f"(${_s['actual_pl']:+,.2f}) vs sector ETFs **{_s['sector_ret']:+.2f}%** "
+                    f"and S&P 500 **{_s['spy_ret']:+.2f}%** on ${_s['invested']:,.2f} invested.")
+            if _beat_all:
+                st.success("✅ Beating both benchmarks. " + _msg)
+            elif _s["beats_sector"] or _s["beats_spy"]:
+                st.warning("⚠️ Beating only one benchmark. " + _msg)
+            else:
+                st.error("❌ Behind both benchmarks. " + _msg)
+
+            k1, k2, k3, k4 = st.columns(4)
+            k1.metric("Your trades", f"{_s['actual_ret']:+.2f}%", f"${_s['actual_pl']:+,.2f}")
+            k2.metric("Same $ in sector ETFs", f"{_s['sector_ret']:+.2f}%",
+                      f"${_s['sector_pl']:+,.2f}", delta_color="off")
+            k3.metric("Alpha vs sector ETFs", f"{_s['alpha_sector_pct']:+.2f} pts",
+                      f"${_s['alpha_sector_$']:+,.2f}")
+            k4.metric("Alpha vs SPY", f"{_s['alpha_spy_pct']:+.2f} pts",
+                      f"${_s['alpha_spy_$']:+,.2f}")
+
+            _ser = _r["series"]
+            _den = _ser["invested"].replace(0, float("nan"))
+            _fig = _go.Figure()
+            for _col, _name, _clr, _w in (("actual_pl", "Your trades", "#16a34a", 3),
+                                          ("sector_pl", "Sector ETFs (same $)", "#2563eb", 2),
+                                          ("spy_pl", "SPY (same $)", "#9ca3af", 2)):
+                _fig.add_trace(_go.Scatter(x=_ser.index, y=(_ser[_col] / _den * 100),
+                                           name=_name, mode="lines",
+                                           line=dict(color=_clr, width=_w)))
+            _fig.add_hline(y=0, line_dash="dot", line_color="#6b7280")
+            _fig.update_layout(title="Return on dollars invested", yaxis_title="Return (%)",
+                               height=380, margin=dict(l=10, r=10, t=50, b=10),
+                               legend=dict(orientation="h", y=-0.15), hovermode="x unified")
+            st.plotly_chart(_fig, width='stretch')
+
+            st.markdown("**Month by month**")
+            st.dataframe(_r["monthly"], hide_index=True, width='stretch')
+            st.caption("P/L columns are what each side earned during that month "
+                       "(change since the previous month-end, open positions marked to "
+                       "market). Cum. % is the running return on all dollars invested to date.")
+
+            st.markdown("**Benchmarks used**")
+            _bmrows, _grp = [], {}
+            for p in _r["per_stock"]:
+                _grp.setdefault(p["etf"], []).append(p)
+
+            def _bm_row(label, sym, desc, stocks, inv, act_pl, bm_pl):
+                return {
+                    "Benchmark": label, "Symbol": sym, "Tracks": desc,
+                    "Used for": stocks, "$ mirrored": round(inv, 2),
+                    "Weight": f"{inv / _s['invested'] * 100:.1f}%",
+                    "Benchmark %": round(bm_pl / inv * 100, 2) if inv else None,
+                    "Your %": round(act_pl / inv * 100, 2) if inv else None,
+                    "Alpha (pts)": round((act_pl - bm_pl) / inv * 100, 2) if inv else None,
+                    "Alpha ($)": round(act_pl - bm_pl, 2),
+                    "Result": "✅ Beating" if act_pl > bm_pl else "❌ Behind",
+                }
+            for _etf, _ps in sorted(_grp.items()):
+                _bmrows.append(_bm_row(
+                    "Sector ETF", _etf, f"SPDR {_bm.ETF_NAMES.get(_etf, '')} Select Sector",
+                    ", ".join(p["ticker"] for p in _ps),
+                    sum(p["invested"] for p in _ps), sum(p["actual_pl"] for p in _ps),
+                    sum(p["sector_pl"] for p in _ps)))
+            _bmrows.append(_bm_row(
+                "Sector ETFs, combined (dollar-weighted)", "blend",
+                "Each trade vs its own sector ETF, weighted by $ invested",
+                "All stocks", _s["invested"], _s["actual_pl"], _s["sector_pl"]))
+            _bmrows.append(_bm_row(
+                "Broad market", "SPY", "S&P 500 (SPDR S&P 500 ETF)",
+                "All stocks", _s["invested"], _s["actual_pl"], _s["spy_pl"]))
+            st.dataframe(pd.DataFrame(_bmrows), hide_index=True, width='stretch')
+            st.caption("Each sector ETF row compares only the stocks it is used for. The two "
+                       "bottom rows compare the whole portfolio. The combined benchmark is "
+                       "dollar-weighted, not an equal-weight average: each ETF counts in "
+                       "proportion to the dollars you put into its stocks (Weight column).")
+
+            st.markdown("**By stock**")
+            _held_now = set(_uc.load(_POS_FILE)["open_positions"])
+            _rows = [{
+                "Stock": p["ticker"],
+                "Status": "Open" if p["ticker"] in _held_now else "Closed",
+                "Benchmark ETF": f"{p['etf']} ({_bm.ETF_NAMES.get(p['etf'], '')})",
+                "Invested": round(p["invested"], 2),
+                "Your P/L": round(p["actual_pl"], 2),
+                "Your %": round(p["actual_ret"], 2),
+                "ETF %": round(p["sector_ret"], 2),
+                "Alpha (pts)": round(p["alpha_sector_pct"], 2),
+                "Alpha ($)": round(p["alpha_sector_$"], 2),
+                "Beat ETF": "✅" if p["beats_sector"] else "❌",
+                "SPY %": round(p["spy_ret"], 2),
+                "Beat SPY": "✅" if p["beats_spy"] else "❌",
+            } for p in _r["per_stock"]]
+            st.dataframe(pd.DataFrame(_rows), hide_index=True, width='stretch')
+            if _r.get("unmatched"):
+                st.info(f"**Excluded from all benchmark totals:** sales of shares bought "
+                        f"before {min(t['date'] for t in _trades)} (earlier months such as "
+                        f"September), because the purchase is outside the imported history "
+                        f"and the cost is unknown. "
+                        + ", ".join(f"{t} sold {sh:g} on {dt}" for t, dt, sh in _r["unmatched"])
+                        + ". Import an earlier broker download if you want them included.")
+            _w = sum(1 for p in _r["per_stock"] if p["beats_sector"])
+            st.caption(f"{_w} of {len(_r['per_stock'])} stocks beat their sector ETF. "
+                       "A short track record is mostly noise: judge the strategy over "
+                       "many trades and several months, not days.")
 
 # ── Footer ────────────────────────────────────────────────────────────────────
 st.divider()

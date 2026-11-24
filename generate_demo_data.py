@@ -505,6 +505,17 @@ def main(as_of: date) -> None:
     }
     (DATA_DIR / "pipeline_output.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 
+    # Dated trade ledger for the "vs Benchmark" tab: the two open buys plus one closed
+    # round trip (STFD) so the sample shows realised and unrealised results.
+    def _trade(day, side, t, sh, px):
+        return {"date": day.strftime("%Y-%m-%d"), "side": side, "ticker": t, "shares": float(sh),
+                "price": px, "amount": r2(sh * px)}
+    trades = [_trade(last_bday - 25 * bd, "BUY", "STFD", 12, 70.40),
+              _trade(last_bday - 20 * bd, "BUY", "PRMR", held["PRMR"][0], held["PRMR"][1]),
+              _trade(last_bday - 20 * bd, "BUY", "FNBK", held["FNBK"][0], held["FNBK"][1]),
+              _trade(last_bday - 9 * bd, "SELL", "STFD", 12, 72.90)]
+    trades.sort(key=lambda x: x["date"])
+
     positions = {
         "as_of": as_of_s, "cash_available": r2(cash),
         "open_positions": {t: {"shares": float(sh), "cost_basis": cb,
@@ -513,6 +524,7 @@ def main(as_of: date) -> None:
                            for t, (sh, cb) in held.items()},
         "stop_loss_orders": {t: r2(cb * (1 - info[t]["stop_pct"] / 100)) for t, (sh, cb) in held.items()},
         "fills_log": [],
+        "trades": trades,
     }
     (DATA_DIR / "positions.json").write_text(json.dumps(positions, indent=2), encoding="utf-8")
 
