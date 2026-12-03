@@ -7,6 +7,15 @@ generated. Nothing is real market data or investment advice.
 The real system (Prophet forecasts, EDGAR/FMP sentiment, ATR backtests, Monte Carlo)
 is not included. The demo just reads the same file layout that system produces.
 
+## Key features
+
+**All tickers, companies and prices in this demo are fictional and synthetic** (e.g. NVLX, HLXT, CRSN, TRSP, PRMR, FNBK, STFD, VRNT). Nothing is real market data.
+
+- **Diversification check** (*Portfolio* tab): rates the portfolio WELL_DIVERSIFIED / ACCEPTABLE / needs attention from four checks: sector concentration, pairwise correlation, position-size balance and portfolio size (4-7 positions). Shows the sector breakdown and lists any rebalancing issues, alongside a 1,000-path correlated Monte Carlo simulation.
+- **Benchmark comparison** (*vs Benchmark* tab): "same dollars, same dates". Every buy is mirrored into the stock's sector ETF and into SPY; every sell sells the same fraction. The profit difference is your alpha in dollars and points, with a per-stock "beat the ETF?" table. Because the tickers are fictional, benchmark prices are synthetic, seeded paths that pass through the recorded fill prices.
+- **Buy plan with drift check** (*Strategy* tab): buy-validity band, stop-limit check and reward/risk gate.
+- **Record Fills** (per browser session): paste or upload fills, placed stops and sales; holdings, cash and benchmark update.
+
 ## Run it
 
 Full run and maintenance instructions: [docs/operator-instructions.html](docs/operator-instructions.html).
