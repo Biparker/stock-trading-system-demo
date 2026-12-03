@@ -9,6 +9,8 @@ is not included. The demo just reads the same file layout that system produces.
 
 ## Run it
 
+Full run and maintenance instructions: [docs/operator-instructions.html](docs/operator-instructions.html).
+
 ```bash
 pip install -r requirements.txt
 streamlit run dashboard/app.py
@@ -28,6 +30,7 @@ Fictional universe of 8 stocks: 4 **buy**, 1 **hold**, 1 **sell**, 2 **monitor**
 | Monte Carlo | 1,000-path simulation per stock |
 | Portfolio | Correlated portfolio simulation and diversification check |
 | Record Fills | Paste broker fills; updates holdings and cash |
+| vs Benchmark | Demo trades vs sector ETF and SPY, same dollars and dates |
 
 **Record Fills is per browser session.** Changes never touch the shared sample data
 and disappear when the session ends. Use **Reset demo holdings** in the sidebar to
