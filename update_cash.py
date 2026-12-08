@@ -101,9 +101,27 @@ def parse_fills(text: str) -> list:
     Accepts tab-, comma- or space-separated text with a header row. Raises ValueError
     with a row-specific message on anything it cannot read, so nothing is half-imported.
     """
-    lines = [ln for ln in text.replace("\r", "").split("\n") if ln.strip()]
+    lines = [ln for ln in text.replace("\r", "").split("\n")
+             if ln.strip() and ln.strip().lower() != "false"]
     if len(lines) < 2:
         raise ValueError("Need a header row and at least one fill.")
+
+    # Broker downloads (title lines, order or activity columns): keep completed buys only
+    first = lines[0].lower().replace('"', "")
+    if first.startswith("exported on") or any(
+            k in first for k in ("trade action", "description", "status")):
+        try:
+            rows = parse_sells("\n".join(lines), include_buys=True)
+        except ValueError as e:
+            if str(e).startswith("Row "):
+                raise
+            rows = []
+        buys = [{k: r[k] for k in ("ticker", "shares", "price", "date") if k in r}
+                for r in rows if r["side"] == "BUY"]
+        if not buys:
+            raise ValueError("No completed purchases found in this file. Open stop orders go "
+                             "in section 2, sales in the sales section.")
+        return buys
 
     def split(ln):
         if "\t" in ln:
@@ -203,9 +221,22 @@ def import_fills(d: dict, fills: list, force: bool = False,
     work = copy.deepcopy(d)
     log = work.setdefault("fills_log", [])
     report = []
+    matched = set()
     for f in fills:
         key = f"{f['ticker']}|{f['shares']:g}|{f['price']:.4f}|{f.get('date', '')}"
-        if key in log and not allow_duplicates:
+        # Also match the ledger: a hand-entered buy is dated the day it was typed in,
+        # which can be weeks after the broker's date. Each entry matches only once.
+        match = next((i for i, t in enumerate(d.get("trades", []))
+                      if f.get("date") and i not in matched
+                      and t["side"] == "BUY" and t["ticker"] == f["ticker"]
+                      and abs(t["shares"] - f["shares"]) < 1e-9
+                      and abs(t["price"] - f["price"]) < 0.005
+                      and abs((date.fromisoformat(t["date"])
+                               - date.fromisoformat(_iso(f["date"]))).days) <= 45), None)
+        in_ledger = match is not None
+        if in_ledger:
+            matched.add(match)
+        if (key in log or in_ledger) and not allow_duplicates:
             report.append(f"SKIPPED duplicate: {f['ticker']} {f['shares']:g} @ ${f['price']:,.2f}")
             continue
         cost = apply_buy(work, f["ticker"], f["shares"], f["price"], force=force,
@@ -431,7 +462,15 @@ def parse_stops(text: str) -> list:
             return [c.strip() for c in next(csv.reader([ln]))]
         return ln.split()
 
-    header = [h.strip().lower().lstrip("﻿") for h in split(lines[0])]
+    def names_of(ln):
+        return [h.strip().lower().lstrip("﻿") for h in split(ln)]
+
+    # Broker exports put title lines above the header and "false" below the rows
+    start = next((i for i, ln in enumerate(lines)
+                  if set(names_of(ln)) & set(_STOP_ALIASES["ticker"])
+                  and set(names_of(ln)) & set(_STOP_ALIASES["stop"] + ("order type",))), 0)
+    lines = [ln for ln in lines[start:] if ln.strip().lower() != "false"]
+    header = names_of(lines[0])
     col = {}
     for key, names in _STOP_ALIASES.items():
         for i, h in enumerate(header):

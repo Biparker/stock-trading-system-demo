@@ -498,10 +498,10 @@ with tab4:
                         st.success(f"${_live:,.2f} is inside the band: GO. "
                                    f"Buy limit ${_band.buy_limit:,.2f}.")
 
-                st.markdown("**Order 2 — protective STOP-LIMIT**")
+                st.markdown("**Order 2 — protective SELL TRAILING STOP**")
                 st.error(
                     "⚠️ **Confirm with the broker that the purchase is FINALIZED (settled) "
-                    "before placing the stop-limit order.** Placing it earlier risks a "
+                    "before placing the trailing stop order.** Placing it earlier risks a "
                     "Free Ride Violation. The date below is only an estimate "
                     "(weekdays, holidays ignored).")
                 from drift_check import next_business_day as _nbd
@@ -942,7 +942,7 @@ with tab7:
         _nostop = [t for t, p in _held.items() if p.get("stop") is None]
         if _nostop:
             st.warning(f"No stop recorded yet for: {', '.join(_nostop)}. These positions are "
-                       f"unprotected until the stop-limit is placed.")
+                       f"unprotected until the trailing stop is placed.")
     else:
         st.info("No open positions recorded.")
 
@@ -993,8 +993,8 @@ with tab7:
     # ---- record a placed stop -------------------------------------------------
     st.markdown("**2. Record a stop once you have placed it (Order 2)**")
     st.error("⚠️ **Confirm with the broker that the purchase is FINALIZED (settled) before "
-             "placing the stop-limit order.** Use the Strategy tab's drift check to get the "
-             "stop price from your actual fill.")
+             "placing the trailing stop order.** Use the Strategy tab's drift check to get the "
+             "trail amount from your actual fill.")
     _stop_tpl = "Stock\tStop\n" + "".join(f"{t}\t\n" for t in _held)
     _sup = st.file_uploader("Upload stop orders (CSV or TSV: Stock, Stop)",
                             type=["csv", "tsv", "txt"], key="stops_upload")

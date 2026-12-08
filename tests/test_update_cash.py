@@ -2,7 +2,7 @@ import copy
 
 import pytest
 
-from update_cash import parse_fills, import_fills, apply_buy, set_stop
+from update_cash import parse_stops, parse_fills, import_fills, apply_buy, set_stop
 
 
 def fresh(cash=2250.0):
@@ -75,3 +75,33 @@ def test_set_stop():
     assert d["open_positions"]["TRSP"]["stop"] == 92.0 and d["stop_loss_orders"]["TRSP"] == 92.0
     with pytest.raises(ValueError):
         set_stop(d, "NOPE", 1.0)
+
+
+def test_parse_stops_broker_export_with_title_and_footer():
+    text = """Exported on: 12/8/2026 11:45 AM ET
+Selected account(s): X
+,Order Date,Order #,Account,Trade Action,Security,Quantity,Order Type,Bid/Ask,Last Price,Duration,Status
+,12/8/2026,A-1,X,SELL,PRMR,1.0,Trailing stop quote Stop trail: $13.03 Stop price: $146.72,1 / 2,1,GTC,OPEN
+false
+"""
+    assert parse_stops(text) == [{"ticker": "PRMR", "stop": 146.72}]
+
+
+def test_parse_fills_broker_download_keeps_completed_buys():
+    text = """Exported on: 12/8/2026
+Selected account(s): X
+,Trade Action,Security,Quantity,Price,Status
+,BUY,PRMR,1,$157.34,FILLED
+,SELL,STFD,2,$126.00,FILLED
+,BUY,CRSN,8,$33.00,OPEN
+false
+"""
+    assert parse_fills(text) == [{"ticker": "PRMR", "shares": 1.0, "price": 157.34}]
+
+
+def test_dated_download_does_not_double_count_hand_entry():
+    d = fresh()
+    apply_buy(d, "PRMR", 1, 100.0, trade_date="2026-12-08")
+    fill = {"ticker": "PRMR", "shares": 1.0, "price": 100.0, "date": "11/24/2026"}
+    out = import_fills(d, [fill])
+    assert out[0].startswith("SKIPPED") and d["open_positions"]["PRMR"]["shares"] == 1

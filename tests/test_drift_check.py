@@ -55,25 +55,21 @@ def test_band_rejects_bad_input():
         buy_band(100, 0, 130, 1000)
 
 
-def test_stop_flat_price_places_at_fill_minus_distance():
+def test_stop_flat_price_trails_by_distance():
     s = stop_check(fill_price=100, current_price=100, stop_distance=8)
     assert s.verdict == "PLACE" and s.stop_trigger == 92.0
-    assert s.limit_price == pytest.approx(91.54)            # 92 * 0.995
+    assert s.trail_amount == 8.0 and s.trail_pct == 8.0
 
 
-def test_stop_trails_up_when_price_rose():
+def test_stop_starts_higher_when_price_rose():
     s = stop_check(100, 110, 8)
-    assert s.stop_trigger == 102.0 and "raised" in s.message
+    assert s.verdict == "PLACE" and s.stop_trigger == 102.0
+    assert s.trail_pct == pytest.approx(7.27)
 
 
-def test_stop_never_trails_down():
-    s = stop_check(100, 95, 8)                              # still above 92
-    assert s.stop_trigger == 92.0 and s.verdict == "PLACE"
-
-
-def test_stop_thin_cushion_warns():
-    s = stop_check(100, 93, 8)                              # cushion 1.0 < 0.25*8
-    assert s.verdict == "PLACE_WARN"
+def test_stop_warns_when_price_below_fill():
+    s = stop_check(100, 95, 8)
+    assert s.verdict == "PLACE_WARN" and s.stop_trigger == 87.0
 
 
 def test_stop_breached_at_or_below_intended():

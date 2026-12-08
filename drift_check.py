@@ -2,13 +2,13 @@
 drift_check.py - price-drift allowance for the app's buy / stop advice.
 
 The pipeline prices its advice at the last close. Orders are placed later, at a
-different price, and the protective stop-limit goes in only after the broker has
+different price, and the protective trailing stop goes in only after the broker has
 finalized (settled) the purchase. Two pure functions cover the two orders:
 
     buy_band()    Order 1: range of prices where the recommended buy is still valid,
                   plus the buy-limit to place (the band ceiling).
     stop_check()  Order 2: given the actual fill and the current price, whether and
-                  where to place the stop-limit.
+                  how to set the sell trailing stop.
 
 No Streamlit / pandas dependency, so both are unit-testable. All money is dollars.
 Dates are estimates only (weekdays, no holiday calendar): the broker confirming the
@@ -25,9 +25,6 @@ from typing import Optional
 # so volatile stocks (wide stops) tolerate more drift than calm ones.
 DEFAULT_ALLOWANCE_FRAC = 0.25   # of stop distance, each side
 DEFAULT_MIN_RR = 1.25           # minimum reward/risk at the buy price
-DEFAULT_LIMIT_BUFFER_PCT = 0.5  # stop-limit's limit sits this % below the stop trigger
-DEFAULT_CUSHION_FRAC = 0.25     # warn if live price is within this fraction of the
-                                # stop distance above the stop
 
 
 def rr_blocker(price: float, target_price: Optional[float],
@@ -137,28 +134,27 @@ def buy_band(price: float, stop_distance: float, target_price: float,
         max_cost=round(shares * ceiling, 2), rr_at_price=round(rr_at_price, 2),
         unprotected_days=days,
         stop_after_fill=("After the broker confirms the purchase is final: "
-                         f"stop = fill price - ${stop_distance:,.2f} "
-                         "(raised if the stock has risen)."),
+                         f"sell trailing stop, trail ${stop_distance:,.2f}."),
         notes=notes)
 
 
 @dataclass
 class StopCheck:
     verdict: str                # "PLACE" | "PLACE_WARN" | "STOP_BREACHED"
-    stop_trigger: Optional[float]
-    limit_price: Optional[float]
-    cushion: float              # live price - stop trigger (dollars)
+    stop_trigger: Optional[float]  # where the trailing stop starts
+    trail_amount: Optional[float]  # trail to enter in dollars
+    trail_pct: Optional[float]     # or the same trail as a percent
     message: str
 
 
-def stop_check(fill_price: float, current_price: float, stop_distance: float,
-               limit_buffer_pct: float = DEFAULT_LIMIT_BUFFER_PCT,
-               cushion_frac: float = DEFAULT_CUSHION_FRAC) -> StopCheck:
-    """Order 2: the protective stop-limit, checked against the actual fill and the
-    current price. Anchored to the fill price and trailed up if the stock has risen.
+def stop_check(fill_price: float, current_price: float,
+               stop_distance: float) -> StopCheck:
+    """Order 2: the protective sell trailing stop, checked against the actual fill
+    and the current price. The broker starts the stop one trail below the current
+    price and raises it as the stock rises.
 
-    The stop is never silently placed at a worse level: if the current price is at
-    or below the intended stop the verdict is STOP_BREACHED and you must decide.
+    A stop that starts below the planned level (fill - distance) is flagged, and if
+    the current price is already at or below that level you must decide.
     """
     if fill_price <= 0 or current_price <= 0 or stop_distance <= 0:
         raise ValueError("fill_price, current_price and stop_distance must be positive")
@@ -166,24 +162,20 @@ def stop_check(fill_price: float, current_price: float, stop_distance: float,
     intended = fill_price - stop_distance
     if current_price <= intended:
         return StopCheck(
-            "STOP_BREACHED", None, None, round(current_price - intended, 2),
+            "STOP_BREACHED", None, None, None,
             f"Current ${current_price:,.2f} is at or below the intended stop "
-            f"${intended:,.2f}. A sell-stop must sit below the market, so it cannot be "
-            f"placed as planned. Decide: sell now, or re-run the analysis.")
+            f"${intended:,.2f}. Decide: sell now, or re-run the analysis.")
 
-    anchor = max(fill_price, current_price)          # trail up, never down
-    stop = round(anchor - stop_distance, 2)
-    limit = round(stop * (1 - limit_buffer_pct / 100.0), 2)
-    cushion = round(current_price - stop, 2)
+    trail = round(stop_distance, 2)
+    pct = round(stop_distance / current_price * 100.0, 2)
+    stop = round(current_price - stop_distance, 2)
 
-    msg = (f"Place stop-limit: trigger ${stop:,.2f}, limit ${limit:,.2f}. "
-           f"Cushion above the stop is ${cushion:,.2f}.")
-    if anchor > fill_price:
-        msg += f" Stop raised from ${intended:,.2f} to lock in part of the gain."
+    msg = (f"Place a sell trailing stop (GTC): trail ${trail:,.2f} or {pct:.2f}%. "
+           f"It starts near ${stop:,.2f}.")
     verdict = "PLACE"
-    if cushion < cushion_frac * stop_distance:
+    if current_price < fill_price:
         verdict = "PLACE_WARN"
-        msg += " Cushion is thin; the stop may trigger on ordinary noise."
-    msg += (" If the stock gaps below the trigger, a stop-limit may not fill "
-            "(the price can skip past the limit).")
-    return StopCheck(verdict, stop, limit, cushion, msg)
+        msg += (f" The price is below your fill, so the stop starts under the planned "
+                f"${intended:,.2f}.")
+    msg += " If the stock gaps down, the sale can fill below the stop price."
+    return StopCheck(verdict, stop, trail, pct, msg)

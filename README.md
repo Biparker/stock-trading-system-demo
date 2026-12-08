@@ -13,7 +13,7 @@ is not included. The demo just reads the same file layout that system produces.
 
 - **Diversification check** (*Portfolio* tab): rates the portfolio WELL_DIVERSIFIED / ACCEPTABLE / needs attention from four checks: sector concentration, pairwise correlation, position-size balance and portfolio size (4-7 positions). Shows the sector breakdown and lists any rebalancing issues, alongside a 1,000-path correlated Monte Carlo simulation.
 - **Benchmark comparison** (*vs Benchmark* tab): "same dollars, same dates". Every buy is mirrored into the stock's sector ETF and into SPY; every sell sells the same fraction. The profit difference is your alpha in dollars and points, with a per-stock "beat the ETF?" table. Because the tickers are fictional, benchmark prices are synthetic, seeded paths that pass through the recorded fill prices.
-- **Buy plan with drift check** (*Strategy* tab): buy-validity band, stop-limit check and reward/risk gate.
+- **Buy plan with drift check** (*Strategy* tab): buy-validity band, trailing stop check and reward/risk gate.
 - **Record Fills** (per browser session): paste or upload fills, placed stops and sales; holdings, cash and benchmark update.
 
 ## Run it
@@ -35,7 +35,7 @@ Fictional universe of 8 stocks: 4 **buy**, 1 **hold**, 1 **sell**, 2 **monitor**
 | Forecast | 90-day forecast with confidence band and residual distribution |
 | Backtest | ATR trailing-stop results by stop level |
 | Sentiment | Sentiment score, analyst rating, key risks |
-| Strategy | Buy plan, drift-check band, stop-limit check, risk/reward |
+| Strategy | Buy plan, drift-check band, trailing stop check, risk/reward |
 | Monte Carlo | 1,000-path simulation per stock |
 | Portfolio | Correlated portfolio simulation and diversification check |
 | Record Fills | Paste broker fills; updates holdings and cash |
@@ -76,7 +76,7 @@ Runs the real dashboard headlessly for every ticker and checks the Record Fills 
 dashboard/            app.py, charts.py, data_loader.py
 generate_demo_data.py synthetic data generator
 update_cash.py        fill parsing and cash/position bookkeeping
-drift_check.py        buy band and stop-limit check
+drift_check.py        buy band and trailing stop check
 data/                 pipeline_output.json, positions.json (generated)
 forecasts/            per-ticker forecast JSON (generated)
 Analysis_Outcomes/    per-ticker backtest JSON (generated)
