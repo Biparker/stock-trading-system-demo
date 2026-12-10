@@ -12,32 +12,41 @@
    "mean_ret_pct": 3.45,
    "median_ret_pct": 3.18,
    "p_loss_gt5": 3.14,
+   "p_loss_tol": 5.22,
    "p_profit": 54.6,
-   "avg_stops_yr": 6.8
+   "p_profit_gt5": 40.6,
+   "avg_stops_yr": 0.363
   },
   "2.0xATR (4.71%)": {
    "sharpe": 0.5167,
    "mean_ret_pct": 6.56,
    "median_ret_pct": 6.04,
    "p_loss_gt5": 2.8,
+   "p_loss_tol": 4.2,
    "p_profit": 56.7,
-   "avg_stops_yr": 5.1
+   "p_profit_gt5": 42.7,
+   "avg_stops_yr": 0.272
   },
   "2.5xATR (5.89%)": {
    "sharpe": 0.6773,
    "mean_ret_pct": 7.52,
    "median_ret_pct": 6.92,
    "p_loss_gt5": 2.48,
+   "p_loss_tol": 3.25,
    "p_profit": 58.8,
-   "avg_stops_yr": 4.1
+   "p_profit_gt5": 44.8,
+   "avg_stops_yr": 0.218
   },
   "3.0xATR (7.07%)": {
    "sharpe": 0.9,
    "mean_ret_pct": 9.92,
    "median_ret_pct": 9.12,
    "p_loss_gt5": 2.13,
+   "p_loss_tol": 2.12,
    "p_profit": 61.7,
-   "avg_stops_yr": 3.4
+   "p_profit_gt5": 47.7,
+   "avg_stops_yr": 0.181
   }
- }
+ },
+ "accounting_version": 7
 }

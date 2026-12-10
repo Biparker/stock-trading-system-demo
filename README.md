@@ -4,7 +4,7 @@ A Streamlit demo of the stock trading dashboard that runs entirely on **sample d
 All companies, tickers, prices, forecasts and results are fictional and randomly
 generated. Nothing is real market data or investment advice.
 
-The real system (Prophet forecasts, EDGAR/FMP sentiment, ATR backtests, Monte Carlo)
+The real system (Prophet forecasts, EDGAR + Yahoo analyst sentiment, ATR backtests, Monte Carlo)
 is not included. The demo just reads the same file layout that system produces.
 
 ## Key features
@@ -27,16 +27,16 @@ streamlit run dashboard/app.py
 
 ## What you will see
 
-Fictional universe of 8 stocks: 4 **buy**, 1 **hold**, 1 **sell**, 2 **monitor**
+Fictional universe of 8 stocks: 4 **buy**, 2 **hold**, 2 **monitor**
 (one fails reward/risk, one has a forecast below the current price).
 
 | Tab | Shows |
 |---|---|
 | Forecast | 90-day forecast with confidence band and residual distribution |
 | Backtest | ATR trailing-stop results by stop level |
-| Sentiment | Sentiment score, analyst rating, key risks |
-| Strategy | Buy plan, drift-check band, trailing stop check, risk/reward |
+| Sentiment | Sentiment score, risk level, key risks |
 | Monte Carlo | 1,000-path simulation per stock |
+| Strategy | Buy plan, drift-check band, trailing stop check, risk/reward, and plain-English explanations of the ranking score and the sentiment multiplier |
 | Portfolio | Correlated portfolio simulation and diversification check |
 | Record Fills | Paste broker fills; updates holdings and cash |
 | vs Benchmark | Demo trades vs sector ETF and SPY, same dollars and dates |
@@ -54,7 +54,7 @@ python generate_demo_data.py --as-of 2026-11-13 # fixed date
 
 Output is seeded, so the same date gives identical data. Edit the `UNIVERSE` table at
 the top of `generate_demo_data.py` to change companies, prices or outlooks. The script
-asserts that each stock's designed role (buy/hold/sell/monitor) matches what the
+asserts that each stock's designed role (buy/hold/monitor) matches what the
 rules actually decide.
 
 ## Deploy on Streamlit Community Cloud

@@ -41,41 +41,43 @@ HORIZON = 90               # forecast / Monte Carlo days
 HIST_DAYS = 502            # ~2 years of trading days
 N_SIM = 1000
 MULTS = [1.5, 2.0, 2.5, 3.0]   # ATR multiples tested in the backtest
+MIN_SHARPE, MIN_MEAN_RET_PCT = 0.2, 2.0       # Stage 2 acceptance criteria (90-day window)
+LOSS_TOLERANCE_PCT, MAX_P_LOSS_PCT = 7.5, 5.0
 
 # Fictional universe. role is only a design target; the rules below decide the
 # real outcome and main() asserts the two agree.
 UNIVERSE = [
     dict(ticker="NVLX", name="Novalux Semiconductor Corp.", sector="Technology",
-         price=138.40, vol=0.38, drift=0.22, ret=18.5, sent=66.2, analyst="buy",
+         price=138.40, vol=0.38, drift=0.22, ret=18.5, sent=66.2,
          risk="medium", best=2.5, q=1.45, role="buy",
          risks=["Frequent negative terms: supply constraints, impairment"]),
     dict(ticker="HLXT", name="Helixa Therapeutics Inc.", sector="Healthcare",
-         price=84.20, vol=0.27, drift=0.12, ret=12.4, sent=61.5, analyst="buy",
+         price=84.20, vol=0.27, drift=0.12, ret=12.4, sent=61.5,
          risk="low", best=2.5, q=1.20, role="buy",
          risks=["Frequent negative terms: litigation, recall"]),
     dict(ticker="TRSP", name="Transpora Logistics Group", sector="Industrials",
-         price=57.85, vol=0.24, drift=0.09, ret=9.2, sent=57.0, analyst="buy",
+         price=57.85, vol=0.24, drift=0.09, ret=9.2, sent=57.0,
          risk="low", best=2.0, q=1.05, role="buy",
          risks=["Frequent negative terms: decreased, delays"]),
     dict(ticker="CRSN", name="Cresson Home Brands", sector="Consumer Discretionary",
-         price=46.75, vol=0.33, drift=0.10, ret=14.1, sent=54.3, analyst="buy",
+         price=46.75, vol=0.33, drift=0.10, ret=14.1, sent=54.3,
          risk="medium", best=3.0, q=0.95, role="buy",
          risks=["Frequent negative terms: restructuring, markdowns", "Elevated inventory levels"]),
     dict(ticker="PRMR", name="Primera Energy Partners", sector="Energy",
-         price=41.15, vol=0.31, drift=0.07, ret=6.0, sent=52.0, analyst="hold",
+         price=41.15, vol=0.31, drift=0.07, ret=6.0, sent=52.0,
          risk="medium", best=2.5, q=0.85, role="hold", held=(30, 38.90),
          risks=["Frequent negative terms: write-down, volatility"]),
     dict(ticker="FNBK", name="Fennimore Bancorp", sector="Financials",
-         price=49.60, vol=0.29, drift=-0.06, ret=-9.8, sent=38.4, analyst="sell",
-         risk="high", best=3.0, q=0.18, role="sell", held=(25, 52.10),
+         price=49.60, vol=0.29, drift=-0.06, ret=-9.8, sent=38.4,
+         risk="high", best=3.0, q=0.18, role="hold", held=(25, 52.10),
          risks=["Frequent negative terms: loan losses, impairment, downgrade",
                 "Rising credit provisions"]),
     dict(ticker="VRNT", name="Verant Networks Inc.", sector="Technology",
-         price=96.10, vol=0.34, drift=0.05, ret=4.1, sent=55.9, analyst="buy",
+         price=96.10, vol=0.34, drift=0.05, ret=4.1, sent=55.9,
          risk="medium", best=3.0, q=0.90, role="monitor",
          risks=["Frequent negative terms: competition, churn"]),
     dict(ticker="STFD", name="Stellfield Foods Co.", sector="Consumer Staples",
-         price=72.30, vol=0.18, drift=0.02, ret=-3.4, sent=49.2, analyst="hold",
+         price=72.30, vol=0.18, drift=0.02, ret=-3.4, sent=49.2,
          risk="low", best=2.0, q=0.80, role="monitor",
          risks=["Frequent negative terms: input costs, decreased"]),
 ]
@@ -99,10 +101,17 @@ def ny_iso(ts: pd.Timestamp) -> str:
 
 
 def sentiment_label(score: float) -> str:
-    if score >= 65: return "bullish"
-    if score >= 55: return "slightly_bullish"
-    if score >= 45: return "neutral"
-    return "bearish"
+    return "bullish" if score >= 60 else "bearish" if score <= 40 else "neutral"
+
+
+# Same factors as the real system's signal_rules.py
+LABEL_MULT = {"very_bullish": 1.3, "bullish": 1.15, "neutral": 1.0, "bearish": 0.7, "very_bearish": 0.5}
+RISK_MULT = {"low": 1.0, "medium": 1.0, "high": 0.8, "very_high": 0.6}
+
+
+def model_confidence(mape: float) -> float:
+    """How closely the forecast model fit past prices (same bands as the real system)."""
+    return 0.85 if mape < 1.0 else 0.6 if mape < 3.0 else 0.4
 
 
 # ── per-ticker builders ─────────────────────────────────────────────────────
@@ -202,26 +211,31 @@ def build_backtest(u, rng):
         results[label] = {
             "sharpe": r2(sh, 4), "mean_ret_pct": r2(mean), "median_ret_pct": r2(mean * 0.92),
             "p_loss_gt5": r2(max(0.1, (14 - 4 * sh) * (1 - 0.12 * (m - 1.5)) / 4), 2),
+            "p_loss_tol": r2(max(0.2, (7.0 - 5.0 * sh) * (1 - 0.1 * (m - 1.5))), 2),
             "p_profit": r2(min(85, 50 + 13 * sh), 1),
-            "avg_stops_yr": r2(u["vol"] * 30 / m, 1),
+            "p_profit_gt5": r2(min(70, 36 + 13 * sh), 1),
+            "avg_stops_yr": r2(min(0.9, u["vol"] * 1.6 / m), 3),   # fraction of paths stopped
         }
         pcts[label] = pct
     rec_label = next(k for k in results if k.startswith(f"{best:.1f}x"))
     rec = results[rec_label]
     stop_pct = pcts[rec_label]
-    passed = rec["sharpe"] >= 0.5
+    passed = (rec["sharpe"] > MIN_SHARPE and rec["mean_ret_pct"] >= MIN_MEAN_RET_PCT
+              and rec["p_loss_tol"] < MAX_P_LOSS_PCT)
     raw = {
         "ticker": u["ticker"], "methodology": "ATR-based trailing stop + Prophet drift signal (SAMPLE DATA)",
         "atr14": r2(atr_pct / 100 * price), "atr_pct_of_price": r2(atr_pct),
         "parkinson_sigma_pct": r2(sig_d * 100), "stage2_pass": passed,
-        "recommended_stop": rec_label, "results": results,
+        "recommended_stop": rec_label, "results": results, "accounting_version": 7,
     }
     stop_dist = stop_pct / 100 * price
     max_pos = min(40.0, 100.0 / stop_pct)
     signal = {
         "ticker": u["ticker"], "stage2_pass": passed,
         "failure_reason": None if passed else
-            f"Sharpe at best stop ({rec['sharpe']:.2f}) is below the 0.50 minimum",
+            f"Sharpe {rec['sharpe']:.2f} (needs > {MIN_SHARPE:g}), mean 90-day return "
+            f"{rec['mean_ret_pct']:.2f}% (needs >= {MIN_MEAN_RET_PCT:g}%), "
+            f"P(loss > {LOSS_TOLERANCE_PCT:g}%) {rec['p_loss_tol']:.2f}% (needs < {MAX_P_LOSS_PCT:g}%)",
         "recommended_stop_label": rec_label, "recommended_stop_pct": r2(stop_pct, 4),
         "sharpe_at_recommended": rec["sharpe"], "mean_annual_return_pct": rec["mean_ret_pct"],
         "p_loss_gt5_pct": rec["p_loss_gt5"], "avg_stops_per_year": rec["avg_stops_yr"],
@@ -343,23 +357,22 @@ def main(as_of: date) -> None:
         (OUTCOMES_DIR / f"{t}_stage2_backtest.json").write_text(json.dumps(raw, indent=1), encoding="utf-8")
 
         trend, strength = trend_label(u["ret"])
+        mconf = model_confidence(report["model_metrics"]["mape"])
         target = r2(target)
         fc = {"ticker": t, "sector": u["sector"], "forecast_trend": trend,
               "current_price": u["price"], "target_price": target,
-              "predicted_return_pct": u["ret"], "model_confidence": 0.6,
+              "predicted_return_pct": u["ret"], "model_confidence": mconf,
               "trend_strength": strength,
               "recommendation": "exclude" if u["ret"] <= -5 else "include",
               "reasoning": f"Forecast return {u['ret']:+.1f}% is {trend.replace('_', ' ')} "
-                           f"with model confidence 0.60."}
+                           f"with model confidence {mconf:.2f}."}
         sc = u["sent"]
         se = {"ticker": t, "sentiment_score": sc, "sentiment_label": sentiment_label(sc),
-              "analyst_rating": u["analyst"], "confidence": 1.0, "risk_level": u["risk"],
-              "position_multiplier": 0.5 if u["risk"] == "high" else 1.0,
+              "confidence": 1.0, "risk_level": u["risk"],
+              "position_multiplier": round(min(max(LABEL_MULT[sentiment_label(sc)] * RISK_MULT[u["risk"]], 0.3), 1.5), 3),
               "key_risks": u["risks"],
               "recommendation": "exclude" if sc < 40 else "include"}
-        f_comp = float(np.clip(50 + u["ret"] * 1.6, 0, 100))
-        b_comp = float(np.clip(bt["sharpe_at_recommended"] * 55 + 10, 0, 100))
-        score = r2(0.4 * f_comp + 0.3 * sc + 0.3 * b_comp)
+        score = r2((mconf * 0.60 + sc / 100 * 0.40) * 100)   # ranking score, as in the real system
         info[t] = dict(u=u, fc=fc, se=se, bt=bt, stop_pct=stop_pct, stop_dist=stop_dist,
                        max_pos=max_pos, score=score, target=target, idx=i)
 
@@ -372,7 +385,7 @@ def main(as_of: date) -> None:
         rr = (x["target"] - u["price"]) / x["stop_dist"]
         x["rr"] = rr
         if t in held:
-            actions[t] = "sell" if (u["ret"] <= -5 or not x["bt"]["stage2_pass"]) else "hold"
+            actions[t] = "hold"   # trailing stops manage exits; no sell recommendations
         elif x["target"] <= u["price"]:
             actions[t] = "monitor"
             reasons[t] = f"90-day forecast target ${x['target']:.2f} is not above the price ${u['price']:.2f}"
@@ -400,7 +413,6 @@ def main(as_of: date) -> None:
 
     buys = [t for t in order if actions[t] == "buy"]
     holds = [t for t in order if actions[t] == "hold"]
-    sells = [t for t in order if actions[t] == "sell"]
     mons = [t for t in order if actions[t] == "monitor"]
 
     # Monte Carlo
@@ -467,7 +479,7 @@ def main(as_of: date) -> None:
         f"[SAMPLE DATA] Recommended buys, in score order: {buy_txt}.\n"
         f"Planned spend ${planned:,.2f} of ${cash:,.2f} cash; ${cash - planned:,.2f} would remain. "
         f"Nothing is bought until you place the orders at your broker and record them under Record Fills.\n"
-        f"You currently hold: {held_txt}. Sell signal: {', '.join(sells) or 'none'}.\n"
+        f"You currently hold: {held_txt}."
         f"Not bought:\n" + "\n".join(f"  - {t} (score {info[t]['score']:.1f}): {reasons[t]}." for t in mons)
         + "\n\n**Data Currency:**\n\n| Ticker | Prophet 90-day Forecast | Sentiment Report | Backtest |\n"
           "|--------|------------------------|------------------|----------|\n"
@@ -496,7 +508,7 @@ def main(as_of: date) -> None:
                           "backtest_days": 0} for t in order},
         "buy_plan": buy_plan, "monitor_reasons": reasons, "min_positions_warning": None,
         "cash_remaining": r2(cash),
-        "tickers_to_buy": buys, "tickers_to_sell": sells, "tickers_to_hold": holds,
+        "tickers_to_buy": buys, "tickers_to_hold": holds,
         "tickers_to_monitor": mons,
         "stop_loss_orders": {t: p["stop_price"] for t, p in buy_plan.items()},
         "combined_scores": {t: info[t]["score"] for t in order},
@@ -529,7 +541,7 @@ def main(as_of: date) -> None:
     (DATA_DIR / "positions.json").write_text(json.dumps(positions, indent=2), encoding="utf-8")
 
     print(f"Wrote sample data as of {as_of_s} for {len(order)} fictional tickers")
-    print(f"  buy {buys} | hold {holds} | sell {sells} | monitor {mons}")
+    print(f"  buy {buys} | hold {holds} | monitor {mons}")
     print(f"  cash ${cash:,.2f}, planned spend ${planned:,.2f}")
     print(f"  portfolio: {rating}, confidence {pconf}, mean {pres['mean_return_pct']:+.1f}%")
 

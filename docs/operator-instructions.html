@@ -49,7 +49,7 @@
 
   <div class="info">
     <div class="info-label">What the demo is</div>
-    A copy of the real dashboard that reads synthetic data. The real pipeline (Prophet forecasts, EDGAR/FMP sentiment, ATR backtests, Monte Carlo, MeLLeA advisor) is <strong>not included</strong>; <code>generate_demo_data.py</code> stands in for it and writes the same file layout. Nothing here is market data or investment advice. Run every command from inside <code>stock-trading-system-demo/</code>.
+    A copy of the real dashboard that reads synthetic data. The real pipeline (Prophet forecasts, EDGAR + Yahoo analyst sentiment, ATR backtests, Monte Carlo, advisor) is <strong>not included</strong>; <code>generate_demo_data.py</code> stands in for it and writes the same file layout. Nothing here is market data or investment advice. Run every command from inside <code>stock-trading-system-demo/</code>.
   </div>
 
   <h2>1. Quick reference</h2>
@@ -65,13 +65,13 @@
 
   <h2>2. Before a presentation</h2>
   <ol>
-    <li><strong>Regenerate the data</strong> so dates look current: <code>python generate_demo_data.py</code>. Output is seeded, so the same date always gives identical data. The script asserts that each stock's designed role (buy / hold / sell / monitor) matches what the rules decide, and fails loudly if not.</li>
+    <li><strong>Regenerate the data</strong> so dates look current: <code>python generate_demo_data.py</code>. Output is seeded, so the same date always gives identical data. The script asserts that each stock's designed role (buy / hold / monitor) matches what the rules decide, and fails loudly if not.</li>
     <li><strong>Start the dashboard:</strong> <code>streamlit run dashboard/app.py</code>, then open <code>http://localhost:8501</code>.</li>
     <li><strong>Reset holdings</strong> with <em>Reset demo holdings</em> in the sidebar to undo anything from a previous session.</li>
   </ol>
 
   <h2>3. The sample universe</h2>
-  <p>Eight fictional stocks: four <span class="badge b-green">buy</span> (NVLX, HLXT, CRSN, TRSP), one <span class="badge b-blue">hold</span> (PRMR), one <span class="badge b-red">sell</span> (FNBK) and two <span class="badge b-amber">monitor</span> (STFD, VRNT &mdash; one fails reward/risk, one has a forecast below the current price). Edit the <code>UNIVERSE</code> table at the top of <code>generate_demo_data.py</code> to change companies, prices or outlooks, then regenerate.</p>
+  <p>Eight fictional stocks: four <span class="badge b-green">buy</span> (NVLX, HLXT, CRSN, TRSP), two <span class="badge b-blue">hold</span> (PRMR, FNBK) and two <span class="badge b-amber">monitor</span> (STFD, VRNT &mdash; one fails reward/risk, one has a forecast below the current price). Edit the <code>UNIVERSE</code> table at the top of <code>generate_demo_data.py</code> to change companies, prices or outlooks, then regenerate.</p>
 
   <h2>4. Running individual parts</h2>
   <table>
@@ -91,8 +91,8 @@
     <tr><td>Forecast</td><td>90-day forecast with confidence band and residual distribution</td></tr>
     <tr><td>Backtest</td><td>ATR trailing-stop results by stop level</td></tr>
     <tr><td>Sentiment</td><td>Sentiment score, analyst rating, key risks</td></tr>
-    <tr><td>Strategy</td><td>Buy plan, drift-check band, trailing stop check, reward/risk</td></tr>
     <tr><td>Monte Carlo</td><td>Per-stock simulation</td></tr>
+    <tr><td>Strategy</td><td>Buy plan, drift-check band, trailing stop check, reward/risk</td></tr>
     <tr><td>Portfolio</td><td><strong>Diversification check</strong> (sector concentration, correlation, position balance, portfolio size; overall rating and rebalancing issues) plus a correlated 1,000-path portfolio simulation</td></tr>
     <tr><td>Record Fills</td><td>Record purchases, placed stops and sales by upload or paste</td></tr>
     <tr><td>vs Benchmark</td><td><strong>Benchmark comparison:</strong> each buy is mirrored into its sector ETF and SPY on the same dollars and dates; shows alpha in $ and points and a per-stock beat-the-ETF table. Benchmark prices are synthetic because the tickers are fictional.</td></tr>

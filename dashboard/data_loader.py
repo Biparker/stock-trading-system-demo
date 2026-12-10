@@ -64,7 +64,6 @@ def _merge_single_ticker_output(data: dict, single_path: Path) -> dict:
         # Derive action from the single-ticker advisor lists
         action = None
         if ticker in single.get("tickers_to_buy",      []): action = "buy"
-        elif ticker in single.get("tickers_to_sell",   []): action = "sell"
         elif ticker in single.get("tickers_to_hold",   []): action = "hold"
         elif ticker in single.get("tickers_to_monitor",[]): action = "monitor"
         if action:
@@ -90,7 +89,6 @@ def load_pipeline_output() -> dict:
         # Back-fill missing keys so the UI never KeyErrors
         data.setdefault("all_tickers",        _DEFAULT_TICKERS)
         data.setdefault("tickers_to_buy",     [])
-        data.setdefault("tickers_to_sell",    [])
         data.setdefault("tickers_to_hold",    [])
         data.setdefault("tickers_to_monitor", [])
         data.setdefault("stop_loss_orders",   {})
@@ -118,7 +116,6 @@ def load_pipeline_output() -> dict:
         "cash_remaining":     2500.0,
         "all_tickers":        _DEFAULT_TICKERS,
         "tickers_to_buy":     [],
-        "tickers_to_sell":    [],
         "tickers_to_hold":    [],
         "tickers_to_monitor": [],
         "stop_loss_orders":   {},
@@ -178,7 +175,6 @@ def get_action_badge(action: str) -> tuple[str, str]:
     """Return (label, color) for a given portfolio action string."""
     mapping = {
         "buy":     ("BUY",     "green"),
-        "sell":    ("SELL",    "red"),
         "hold":    ("HOLD",    "orange"),
         "monitor": ("MONITOR", "blue"),
     }

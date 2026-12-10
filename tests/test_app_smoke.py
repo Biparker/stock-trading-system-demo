@@ -32,7 +32,8 @@ def test_every_ticker_renders(ticker):
 def test_sample_data_roles():
     assert OUT["mode"] == "demo"
     assert set(OUT["tickers_to_buy"]) == set(OUT["buy_plan"])
-    assert OUT["tickers_to_sell"] and OUT["tickers_to_hold"] and OUT["tickers_to_monitor"]
+    assert "tickers_to_sell" not in OUT   # no sell recommendations; trailing stops handle exits
+    assert OUT["tickers_to_hold"] and OUT["tickers_to_monitor"]
     spend = sum(p["cost"] for p in OUT["buy_plan"].values())
     assert spend <= OUT["cash_remaining"]
 

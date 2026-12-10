@@ -1,18 +1,18 @@
 {
-  "as_of": "2026-11-24",
+  "as_of": "2026-12-09",
   "cash_available": 7530.5,
   "open_positions": {
     "PRMR": {
       "shares": 30.0,
       "cost_basis": 38.9,
       "stop": 36.81,
-      "added_date": "2026-10-27"
+      "added_date": "2026-11-11"
     },
     "FNBK": {
       "shares": 25.0,
       "cost_basis": 52.1,
       "stop": 48.96,
-      "added_date": "2026-10-27"
+      "added_date": "2026-11-11"
     }
   },
   "stop_loss_orders": {
@@ -22,7 +22,7 @@
   "fills_log": [],
   "trades": [
     {
-      "date": "2026-10-20",
+      "date": "2026-11-04",
       "side": "BUY",
       "ticker": "STFD",
       "shares": 12.0,
@@ -30,7 +30,7 @@
       "amount": 844.8
     },
     {
-      "date": "2026-10-27",
+      "date": "2026-11-11",
       "side": "BUY",
       "ticker": "PRMR",
       "shares": 30.0,
@@ -38,7 +38,7 @@
       "amount": 1167.0
     },
     {
-      "date": "2026-10-27",
+      "date": "2026-11-11",
       "side": "BUY",
       "ticker": "FNBK",
       "shares": 25.0,
@@ -46,7 +46,7 @@
       "amount": 1302.5
     },
     {
-      "date": "2026-11-11",
+      "date": "2026-11-26",
       "side": "SELL",
       "ticker": "STFD",
       "shares": 12.0,

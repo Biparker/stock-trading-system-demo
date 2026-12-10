@@ -51,6 +51,12 @@ data = load_pipeline_output()
 
 import update_cash as _uc
 
+# Same thresholds and factors as the real system (backtest_sim.py / signal_rules.py)
+LOSS_TOLERANCE_PCT = 7.5
+_LABEL_MULT = {"very_bullish": 1.3, "bullish": 1.15, "neutral": 1.0,
+               "bearish": 0.7, "very_bearish": 0.5}
+_RISK_MULT = {"low": 1.0, "medium": 1.0, "high": 0.8, "very_high": 0.6}
+
 _SEED_POSITIONS = _uc.DEFAULT_FILE   # data/positions.json: the pristine sample holdings
 
 
@@ -96,8 +102,6 @@ with st.sidebar:
     st.subheader("Today's Actions")
     for t in data.get("tickers_to_buy", []):
         st.success(f"BUY  {t}")
-    for t in data.get("tickers_to_sell", []):
-        st.error(f"SELL  {t}")
     for t in data.get("tickers_to_hold", []):
         st.warning(f"HOLD  {t}")
     for t in data.get("tickers_to_monitor", []):
@@ -145,18 +149,17 @@ st.warning(
 )
 st.divider()
 
-# ── Row 1: MeLLeA Daily Advisor Briefing ─────────────────────────────────────
-st.subheader("🤖 MeLLeA Daily Advisor")
-col_a, col_b, col_c, col_d = st.columns(4)
+# ── Row 1: Daily Briefing ─────────────────────────────────────
+st.subheader("📋 Daily Briefing")
+col_a, col_b, col_d = st.columns(3)
 col_a.metric("Positions to Buy",  len(data.get("tickers_to_buy",  [])))
 col_b.metric("Positions Held",    len(data.get("tickers_to_hold", [])))
-col_c.metric("Sell Signals",      len(data.get("tickers_to_sell", [])))
 col_d.metric("Cash Remaining",    f"${_live_cash:,.2f}",
              delta=f"of ${data.get('budget', 2500):.0f} budget")
 
 user_prompt = data.get("user_prompt", "")
 if user_prompt:
-    st.info(f"**Daily Briefing:** {user_prompt}")
+    st.info(f"{user_prompt}")
 st.divider()
 
 # ── Event Calendar Alerts ─────────────────────────────────────────────────────
@@ -267,8 +270,10 @@ badge_map = {"green": st.success, "red": st.error,
 badge_fn = badge_map.get(action_color, st.info)
 badge_fn(f"**{selected_ticker} Recommendation: {action_label}**")
 
-tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
-    "📈 Forecast", "📉 Backtest", "📰 Sentiment", "🎯 Strategy", "🎲 Monte Carlo", "💼 Portfolio",
+# Display order: Monte Carlo comes before Strategy. tab4 is still the Strategy
+# block and tab5 the Monte Carlo block below, so they are unpacked swapped.
+tab1, tab2, tab3, tab5, tab4, tab6, tab7, tab8 = st.tabs([
+    "📈 Forecast", "📉 Backtest", "📰 Sentiment", "🎲 Monte Carlo", "🎯 Strategy", "💼 Portfolio",
     "🧾 Record Fills", "🏁 vs Benchmark"
 ])
 
@@ -307,7 +312,7 @@ with tab1:
         )
     if forecast_signal:
         st.markdown(
-            f"**MeLLeA Interpretation:** {forecast_signal.get('reasoning','—')}"
+            f"**Interpretation:** {forecast_signal.get('reasoning','—')}"
         )
 
 # ── Tab 2: Backtest ───────────────────────────────────────────────────────────
@@ -339,9 +344,10 @@ with tab2:
                     "Sharpe":       f"{m['sharpe']:.3f}",
                     "Mean Ret%":    f"{m['mean_ret_pct']:+.2f}%",
                     "Median Ret%":  f"{m['median_ret_pct']:+.2f}%",
-                    "P(Loss>5%)":   f"{m['p_loss_gt5']:.2f}%",
+                    f"P(Loss>{LOSS_TOLERANCE_PCT:g}%)": f"{m['p_loss_tol']:.2f}%" if 'p_loss_tol' in m else "—",
                     "P(Profit)":    f"{m['p_profit']:.1f}%",
-                    "Stops/Yr":     m['avg_stops_yr'],
+                    "P(Profit>5%)": f"{m['p_profit_gt5']:.1f}%" if 'p_profit_gt5' in m else "—",
+                    "P(Stopped)":   f"{m['avg_stops_yr'] * 100:.1f}%" if backtest_raw.get("accounting_version", 0) >= 4 else "—",
                 })
             df = pd.DataFrame(rows)
             st.dataframe(df, width='stretch', hide_index=True)
@@ -363,7 +369,7 @@ with tab2:
 
     if backtest_signal:
         st.markdown(
-            f"**MeLLeA Advice:** {backtest_signal.get('position_size_advice','—')}"
+            f"**Sizing Advice:** {backtest_signal.get('position_size_advice','—')}"
         )
 
 # ── Tab 3: Sentiment ──────────────────────────────────────────────────────────
@@ -400,9 +406,8 @@ with tab3:
 
     if sentiment_signal:
         # Metrics
-        s1, s2, s3, s4 = st.columns(4)
+        s1, s3, s4 = st.columns(3)
         s1.metric("Sentiment Score",    f"{sentiment_signal.get('sentiment_score',0):.1f}/100")
-        s2.metric("Analyst Rating",     sentiment_signal.get("analyst_rating","—").upper())
         s3.metric("Risk Level",         sentiment_signal.get("risk_level","—").upper())
         s4.metric("Position Multiplier",f"{sentiment_signal.get('position_multiplier',1.0):.2f}×")
 
@@ -434,10 +439,10 @@ with tab3:
         st.markdown("**Analysis Metadata**")
         col1, col2, col3 = st.columns(3)
         col1.metric("Confidence", f"{confidence:.1%}")
-        col2.metric("Data Source", "EDGAR 10-Q/10-K + Yahoo analysts")
+        col2.metric("Data Source", "EDGAR filings + Yahoo analyst consensus")
         col3.metric("Recommendation", rec)
 
-        st.caption(f"Method: TextBlob NLP on financial filings  •  "
+        st.caption(f"Method: finance word list on SEC filings (70%) + analyst consensus (30%)  •  "
                    f"Updated: {data.get('date', '—')}")
     else:
         st.info(f"Limited sentiment data for {selected_ticker}. "
@@ -522,8 +527,27 @@ with tab4:
     elif _why:
         st.warning(f"**NOT BOUGHT** — {_why}")
     if cs:
-        st.caption(f"Ranking score {cs:.1f} / 100 — orders candidates for cash; "
-                   f"it is not a buy threshold.")
+        _fc_conf = forecast_signal.get("model_confidence")
+        _ss = sentiment_signal.get("sentiment_score")
+        _parts = ""
+        if _fc_conf is not None and _ss is not None:
+            _parts = (f" For {selected_ticker}: ({_fc_conf:.2f} × 0.60 + {_ss:.0f}/100 × 0.40) "
+                      f"× 100 = {cs:.1f}.")
+        st.info(
+            f"**Ranking score {cs:.1f} / 100.** It decides which candidates get the cash first "
+            f"when there is not enough for all of them. It is not a buy threshold: a stock is "
+            f"bought only if it passes the forecast, backtest, sentiment and reward/risk "
+            f"checks.\n\n"
+            f"**Formula:** forecast model confidence × 60% + sentiment score × 40%.{_parts}\n\n"
+            "- **Forecast model confidence (60%)** measures how closely the Prophet model "
+            "fit past prices (0.85 if the typical error is under 1%, 0.60 if under 3%, "
+            "else 0.40). It is not the predicted return, so a larger forecast gain does "
+            "not raise the score.\n"
+            "- **Sentiment score (40%)** is the 0–100 score: SEC filing tone (70%) blended "
+            "with Yahoo analyst consensus (30%) when analysts cover the stock.\n\n"
+            "The *Sentiment Mult* above is **not** this weight. The sentiment weight in the "
+            "ranking is always 40%. The multiplier is a separate sizing hint."
+        )
 
     # Strategy grid
     sg1, sg2, sg3, sg4 = st.columns(4)
@@ -544,7 +568,34 @@ with tab4:
                if backtest_signal else "—")
     sg8.metric("Sentiment Mult",
                f"{sentiment_signal.get('position_multiplier',1.0):.2f}×"
-               if sentiment_signal else "—")
+               if sentiment_signal else "—",
+               help="Sentiment label factor × risk factor, kept between 0.3 and 1.5. "
+                    "See the explanation below the grid.")
+
+    # Why the sentiment multiplier differs from stock to stock
+    if sentiment_signal:
+        _lab = sentiment_signal.get("sentiment_label", "neutral")
+        _rsk = sentiment_signal.get("risk_level", "medium")
+        _lm, _rm = _LABEL_MULT.get(_lab, 1.0), _RISK_MULT.get(_rsk, 1.0)
+        _raw = _lm * _rm
+        _final = sentiment_signal.get("position_multiplier", _raw)
+        _clamp = ("" if 0.3 <= _raw <= 1.5
+                  else f" (limited to the 0.3–1.5 range, so {_raw:.2f} becomes {_final:.2f})")
+        st.info(
+            f"**Why {selected_ticker}'s sentiment multiplier is {_final:.2f}×:** "
+            f"its sentiment label is **{_lab.replace('_', ' ')}** (factor {_lm:.2f}) and its "
+            f"risk level is **{_rsk.replace('_', ' ')}** (factor {_rm:.2f}). "
+            f"{_lm:.2f} × {_rm:.2f} = {_raw:.2f}{_clamp}.\n\n"
+            "The multiplier changes from stock to stock because each stock gets its own "
+            "sentiment label from its SEC filings blended with Yahoo analyst consensus, "
+            "and its risk level from the risk language in those filings. "
+            "Factors: very bullish 1.30, bullish 1.15, neutral 1.00, bearish 0.70, "
+            "very bearish 0.50; risk low or medium 1.0, high 0.8, very high 0.6.\n\n"
+            "**It is informational right now.** The number of shares to buy is set by the "
+            "backtest's max position size, not by this multiplier. Read it as a "
+            "sentiment-based hint for how large a position you might be comfortable with, "
+            "where 1.0× is a normal position."
+        )
 
     # Risk/reward chart
     if current_price and stop_price and target_price:
@@ -799,10 +850,12 @@ with tab6:
                         ],
                         text=[f"{r:+.1f}%" for r in returns],
                         textposition='outside',
+                        textfont=dict(size=18),
                     )
                 ])
                 fig.update_layout(
-                    title="Portfolio Return Distribution (90-day forecast)",
+                    title=dict(text="Portfolio Return Distribution (90-day forecast)", font=dict(size=22)),
+                    font=dict(size=16),
                     xaxis_title="Probability Percentile",
                     yaxis_title="Expected Return %",
                     height=400,
@@ -821,10 +874,11 @@ with tab6:
                     mode="gauge+number+delta",
                     value=confidence,
                     domain={'x': [0, 1], 'y': [0, 1]},
-                    title={'text': "Portfolio Confidence"},
-                    delta={'reference': 50, 'suffix': " vs Neutral"},
+                    title={'text': "Portfolio Confidence", 'font': {'size': 26}},
+                    number={'font': {'size': 64}},
+                    delta={'reference': 50, 'suffix': " vs Neutral", 'font': {'size': 24}},
                     gauge={
-                        'axis': {'range': [0, 100]},
+                        'axis': {'range': [0, 100], 'tickfont': {'size': 18}},
                         'bar': {'color': 'darkblue'},
                         'steps': [
                             {'range': [0, 30], 'color': '#ffcccc'},
@@ -849,7 +903,7 @@ with tab6:
                             xref='paper',
                             yref='paper',
                             showarrow=False,
-                            font=dict(size=12, color='#1f2937')
+                            font=dict(size=20, color='#1f2937')
                         )
                     ]
                 )
