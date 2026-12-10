@@ -1,0 +1,21 @@
+{
+  "ticker": "HLXT",
+  "run_date": "2026-12-10",
+  "model": "gpt-4.1",
+  "temperature": 0.2,
+  "guidance_version": "2026-12-10.6",
+  "facts_hash": "fd91f09f0bc13c9ff003536589723009b0f11f9bc085b2a6041a0177d53edcf9",
+  "created": "2026-12-10T13:12:42",
+  "overview": "HLXT’s price forecast model projects a rise from $84.20 to $94.64 (+12.4%), with moderate confidence based on past price fit. Monte Carlo simulations, which factor in typical daily swings, show 76 out of 100 scenarios ending higher after 90 days, with most results between -13.4% and +42.6%. A backtest using past returns and a trailing stop saw 66 out of 100 runs gain, an average result of +14.0%, and a Sharpe ratio of 1.20, meeting common performance rules. Sentiment from recent filings is bullish (62/100), but filings highlight litigation and recall as key risks. The pipeline action is “buy.” Signals generally agree on a positive outlook, but risks and simulation limits should be monitored.",
+  "sections": {
+    "Forecast": "The Prophet model expects the price to go from $84.20 to $94.64 (+12.4%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 1.8%), not how well it has predicted future ones.",
+    "Monte Carlo": "Starting from that forecast and adding the stock's usual daily swings, about 76 of 100 simulated paths ended higher after 90 trading days. The middle result was +10.6%, and 90 of 100 fell between -13.4% and +42.6%.",
+    "Backtest": "A 90-day simulation based on the past 3 years of average return and daily swings, using only a 4.68% trailing stop: 66 of 100 runs made money, 1 of 100 lost more than 7.5%, average result +14.0%, Sharpe ratio 1.20. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.",
+    "Sentiment": "Filing tone alone (no analyst coverage was available) score 62 out of 100 (bullish).",
+    "Filing risks": "The latest SEC filing flags 1 risk topic: Frequent negative terms: litigation, recall.",
+    "Decision": "Pipeline action: buy."
+  },
+  "details": {
+    "Monte Carlo detail": "About 100 of 100 paths dropped more than 5% from a high along the way. The confidence score of 70 is a points tally, not a probability: it starts at 50; +15 because more than 60 of 100 paths gained; +10 for a Sharpe ratio above 0.5; +0 because the average worst dip is 13.2%. Because it starts from the forecast, this is not a second opinion on it."
+  }
+}

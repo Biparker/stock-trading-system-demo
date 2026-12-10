@@ -1,0 +1,24 @@
+===== TRSP SUMMARY (2026-12-10) =====
+
+OVERVIEW (written by AI)
+TRSP’s price forecast from the Prophet model suggests a rise from $57.85 to $63.17 (+9.2%), with moderate confidence based on how well it fits past prices. Monte Carlo simulations, using this forecast and typical daily swings, show 72 out of 100 scenarios ending higher after 90 trading days, with most results between -14.8% and +37.2%. A backtest using past returns and a trailing stop showed 64 out of 100 runs were profitable, with an average gain of 12.0% and a Sharpe ratio of 1.05, meeting set performance rules. Sentiment from recent filings is neutral (57/100), and filings highlight risks around decreased performance and delays. The pipeline action is “buy.” Watch for how actual results compare to these simulations and for updates on flagged risks.
+
+FORECAST
+The Prophet model expects the price to go from $57.85 to $63.17 (+9.2%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 1.6%), not how well it has predicted future ones.
+
+MONTE CARLO
+Starting from that forecast and adding the stock's usual daily swings, about 72 of 100 simulated paths ended higher after 90 trading days. The middle result was +8.8%, and 90 of 100 fell between -14.8% and +37.2%.
+
+BACKTEST
+A 90-day simulation based on the past 3 years of average return and daily swings, using only a 3.33% trailing stop: 64 of 100 runs made money, 2 of 100 lost more than 7.5%, average result +12.0%, Sharpe ratio 1.05. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.
+
+SENTIMENT
+Filing tone alone (no analyst coverage was available) score 57 out of 100 (neutral).
+
+FILING RISKS
+The latest SEC filing flags 1 risk topic: Frequent negative terms: decreased, delays.
+
+DECISION
+Pipeline action: buy.
+
+[model gpt-4.1, temperature 0.2, guidance 2026-12-10.6, facts hash 10c79c09c33a]

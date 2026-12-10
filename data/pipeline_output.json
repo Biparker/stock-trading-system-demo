@@ -1,5 +1,5 @@
 {
- "date": "2026-12-09",
+ "date": "2026-12-10",
  "mode": "demo",
  "budget": 10000.0,
  "all_tickers": [
@@ -8619,7 +8619,7 @@
    "portfolio_size": 6,
    "n_simulations": 1000,
    "days": 90,
-   "analysis_date": "2026-12-09T22:44:28.830142",
+   "analysis_date": "2026-12-10T13:12:30.210026",
    "results": {
     "mean_return_pct": 9.072564805984337,
     "median_return_pct": 8.693119174031239,
@@ -9641,7 +9641,7 @@
    "recommendation": "STRONG HOLD \u2014 Well-balanced portfolio"
   },
   "diversification": {
-   "analysis_date": "2026-12-09T22:44:28.830142",
+   "analysis_date": "2026-12-10T13:12:30.210026",
    "portfolio_size": 6,
    "overall_rating": "WELL_DIVERSIFIED",
    "sector_diversity": {
@@ -9698,44 +9698,44 @@
  },
  "signal_dates": {
   "NVLX": {
-   "forecast_date": "2026-12-09",
-   "sentiment_date": "2026-12-09",
-   "backtest_date": "2026-12-09"
+   "forecast_date": "2026-12-10",
+   "sentiment_date": "2026-12-10",
+   "backtest_date": "2026-12-10"
   },
   "HLXT": {
-   "forecast_date": "2026-12-09",
-   "sentiment_date": "2026-12-09",
-   "backtest_date": "2026-12-09"
+   "forecast_date": "2026-12-10",
+   "sentiment_date": "2026-12-10",
+   "backtest_date": "2026-12-10"
   },
   "TRSP": {
-   "forecast_date": "2026-12-09",
-   "sentiment_date": "2026-12-09",
-   "backtest_date": "2026-12-09"
+   "forecast_date": "2026-12-10",
+   "sentiment_date": "2026-12-10",
+   "backtest_date": "2026-12-10"
   },
   "VRNT": {
-   "forecast_date": "2026-12-09",
-   "sentiment_date": "2026-12-09",
-   "backtest_date": "2026-12-09"
+   "forecast_date": "2026-12-10",
+   "sentiment_date": "2026-12-10",
+   "backtest_date": "2026-12-10"
   },
   "CRSN": {
-   "forecast_date": "2026-12-09",
-   "sentiment_date": "2026-12-09",
-   "backtest_date": "2026-12-09"
+   "forecast_date": "2026-12-10",
+   "sentiment_date": "2026-12-10",
+   "backtest_date": "2026-12-10"
   },
   "PRMR": {
-   "forecast_date": "2026-12-09",
-   "sentiment_date": "2026-12-09",
-   "backtest_date": "2026-12-09"
+   "forecast_date": "2026-12-10",
+   "sentiment_date": "2026-12-10",
+   "backtest_date": "2026-12-10"
   },
   "STFD": {
-   "forecast_date": "2026-12-09",
-   "sentiment_date": "2026-12-09",
-   "backtest_date": "2026-12-09"
+   "forecast_date": "2026-12-10",
+   "sentiment_date": "2026-12-10",
+   "backtest_date": "2026-12-10"
   },
   "FNBK": {
-   "forecast_date": "2026-12-09",
-   "sentiment_date": "2026-12-09",
-   "backtest_date": "2026-12-09"
+   "forecast_date": "2026-12-10",
+   "sentiment_date": "2026-12-10",
+   "backtest_date": "2026-12-10"
   }
  },
  "data_ages": {
@@ -9858,12 +9858,12 @@
   "VRNT": 100.04,
   "STFD": 69.84
  },
- "user_prompt": "[SAMPLE DATA] Recommended buys, in score order: NVLX (10 sh @ $138.40 = $1,384.00, stop $129.29); HLXT (25 sh @ $84.20 = $2,105.00, stop $80.26); TRSP (51 sh @ $57.85 = $2,950.35, stop $55.93); CRSN (23 sh @ $46.75 = $1,075.25, stop $43.54).\nPlanned spend $7,514.60 of $7,530.50 cash; $15.90 would remain. Nothing is bought until you place the orders at your broker and record them under Record Fills.\nYou currently hold: PRMR (30 sh), FNBK (25 sh).Not bought:\n  - VRNT (score 58.4): reward/risk 0.58 is below the 1.25 minimum (target $100.04, price $96.10, stop distance $6.79).\n  - STFD (score 55.7): 90-day forecast target $69.84 is not above the price $72.30.\n\n**Data Currency:**\n\n| Ticker | Prophet 90-day Forecast | Sentiment Report | Backtest |\n|--------|------------------------|------------------|----------|\n| NVLX | 0 days | 1 day(s) | 0 days |\n| HLXT | 0 days | 0 day(s) | 0 days |\n| TRSP | 0 days | 0 day(s) | 0 days |\n| VRNT | 0 days | 1 day(s) | 0 days |\n| CRSN | 0 days | 1 day(s) | 0 days |\n| PRMR | 0 days | 0 day(s) | 0 days |\n| STFD | 0 days | 0 day(s) | 0 days |\n| FNBK | 0 days | 0 day(s) | 0 days |\n\n\u26a0\ufe0f EVENT CALENDAR ALERTS (next 3 days):\n  \u2022 TRSP [CRITICAL]: ex dividend on 2026-12-11 (2d)\n  \u2022 HLXT [WARNING]: earnings on 2026-12-14 (3d)",
+ "user_prompt": "[SAMPLE DATA] Recommended buys, in score order: NVLX (10 sh @ $138.40 = $1,384.00, stop $129.29); HLXT (25 sh @ $84.20 = $2,105.00, stop $80.26); TRSP (51 sh @ $57.85 = $2,950.35, stop $55.93); CRSN (23 sh @ $46.75 = $1,075.25, stop $43.54).\nPlanned spend $7,514.60 of $7,530.50 cash; $15.90 would remain. Nothing is bought until you place the orders at your broker and record them under Record Fills.\nYou currently hold: PRMR (30 sh), FNBK (25 sh).Not bought:\n  - VRNT (score 58.4): reward/risk 0.58 is below the 1.25 minimum (target $100.04, price $96.10, stop distance $6.79).\n  - STFD (score 55.7): 90-day forecast target $69.84 is not above the price $72.30.\n\n**Data Currency:**\n\n| Ticker | Prophet 90-day Forecast | Sentiment Report | Backtest |\n|--------|------------------------|------------------|----------|\n| NVLX | 0 days | 1 day(s) | 0 days |\n| HLXT | 0 days | 0 day(s) | 0 days |\n| TRSP | 0 days | 0 day(s) | 0 days |\n| VRNT | 0 days | 1 day(s) | 0 days |\n| CRSN | 0 days | 1 day(s) | 0 days |\n| PRMR | 0 days | 0 day(s) | 0 days |\n| STFD | 0 days | 0 day(s) | 0 days |\n| FNBK | 0 days | 0 day(s) | 0 days |\n\n\u26a0\ufe0f EVENT CALENDAR ALERTS (next 3 days):\n  \u2022 TRSP [CRITICAL]: ex dividend on 2026-12-14 (2d)\n  \u2022 HLXT [WARNING]: earnings on 2026-12-15 (3d)",
  "event_alerts": [
   {
    "ticker": "TRSP",
    "event_type": "ex_dividend",
-   "event_date": "2026-12-11",
+   "event_date": "2026-12-14",
    "days_until_event": 2,
    "position_context": "buy",
    "severity": "critical",
@@ -9872,7 +9872,7 @@
   {
    "ticker": "HLXT",
    "event_type": "earnings",
-   "event_date": "2026-12-14",
+   "event_date": "2026-12-15",
    "days_until_event": 3,
    "position_context": "buy",
    "severity": "warning",

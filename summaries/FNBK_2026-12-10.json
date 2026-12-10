@@ -1,0 +1,21 @@
+{
+  "ticker": "FNBK",
+  "run_date": "2026-12-10",
+  "model": "gpt-4.1",
+  "temperature": 0.2,
+  "guidance_version": "2026-12-10.6",
+  "facts_hash": "fce60df1cd27809192faf785a7c2fcff89d4eeb9f44d3b1d1d5ac70fefb8f963",
+  "created": "2026-12-10T13:12:56",
+  "overview": "FNBK’s price forecast from the Prophet model suggests a decline from $49.60 to $44.74, with moderate confidence based on past price fit. Monte Carlo simulations, starting from this forecast, show most outcomes are negative after 90 trading days, with only 24 out of 100 simulations ending higher and a typical result of -10.4%. The range of possible outcomes is wide, from -32.9% to +19.7%. Sentiment from recent filings is bearish, scoring 38 out of 100, and filings highlight risks such as loan losses, impairment, downgrades, and rising credit provisions. There is no analyst coverage. Your position is 25 shares bought at $52.10, with a trailing stop at $48.96. The signals generally agree on a cautious outlook.",
+  "sections": {
+    "Forecast": "The Prophet model expects the price to go from $49.60 to $44.74 (-9.8%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.0%), not how well it has predicted future ones.",
+    "Monte Carlo": "Starting from that forecast and adding the stock's usual daily swings, about 24 of 100 simulated paths ended higher after 90 trading days. The middle result was -10.4%, and 90 of 100 fell between -32.9% and +19.7%.",
+    "Backtest": "The backtest is an entry test for new buys, so it is not applied to a stock you already hold. Your trailing stop manages this position.",
+    "Sentiment": "Filing tone alone (no analyst coverage was available) score 38 out of 100 (bearish).",
+    "Filing risks": "The latest SEC filing flags 2 risk topics: Frequent negative terms: loan losses, impairment, downgrade; Rising credit provisions.",
+    "Your position": "You hold 25 shares bought at $52.10; a stop is recorded at $48.96. A 2.99 dollar fall a share on 25 shares is about $74.76. A trailing stop measures that fall from the highest price after it is placed, and the actual sale price can be lower if the price gaps down. Pipeline action: hold."
+  },
+  "details": {
+    "Monte Carlo detail": "About 100 of 100 paths dropped more than 5% from a high along the way. The confidence score of 12 is a points tally, not a probability: it starts at 50; -15 because fewer than 45 of 100 paths gained; +0 for the Sharpe ratio; -10 for an average worst dip of 21.6%, over 15%. Because it starts from the forecast, this is not a second opinion on it."
+  }
+}

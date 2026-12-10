@@ -1,6 +1,9 @@
-# Demo dashboard only: no Prophet, no API keys, no network access needed.
+# Demo dashboard only: no Prophet, no network access needed. mellea + python-dotenv are used only
+# by the optional follow-up Q&A box (needs OPENAI_API_KEY); stored summaries display without them.
 streamlit>=1.50.0
 plotly>=5.22.0
 pandas>=2.0.0
 numpy>=1.24.0
 scipy>=1.8.0
+mellea
+python-dotenv

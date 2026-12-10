@@ -1,0 +1,24 @@
+===== PRMR SUMMARY (2026-12-10) =====
+
+OVERVIEW (written by AI)
+PRMR’s Prophet model forecasts a price increase from $41.15 to $43.62 (+6.0%), with a confidence score of 0.60 based on past price fit (typical error 2.1%). Monte Carlo simulations, starting from this forecast, show 60 out of 100 paths ending higher after 90 days, with a median gain of 4.4%; most outcomes range from -23.5% to +40.6%. Sentiment from recent filings is neutral (52/100), and filings highlight risks related to write-downs and volatility. There is no analyst coverage. You currently hold 30 shares at $38.90 with a stop at $36.81. The signals generally agree on a modest upward bias, but risk and volatility warnings, along with a wide range of possible outcomes, are notable.
+
+FORECAST
+The Prophet model expects the price to go from $41.15 to $43.62 (+6.0%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.1%), not how well it has predicted future ones.
+
+MONTE CARLO
+Starting from that forecast and adding the stock's usual daily swings, about 60 of 100 simulated paths ended higher after 90 trading days. The middle result was +4.4%, and 90 of 100 fell between -23.5% and +40.6%.
+
+BACKTEST
+The backtest is an entry test for new buys, so it is not applied to a stock you already hold. Your trailing stop manages this position.
+
+SENTIMENT
+Filing tone alone (no analyst coverage was available) score 52 out of 100 (neutral).
+
+FILING RISKS
+The latest SEC filing flags 1 risk topic: Frequent negative terms: write-down, volatility.
+
+YOUR POSITION
+You hold 30 shares bought at $38.90; a stop is recorded at $36.81. A 2.21 dollar fall a share on 30 shares is about $66.30. A trailing stop measures that fall from the highest price after it is placed, and the actual sale price can be lower if the price gaps down. Pipeline action: hold.
+
+[model gpt-4.1, temperature 0.2, guidance 2026-12-10.6, facts hash b5f845907909]

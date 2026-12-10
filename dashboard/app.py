@@ -270,6 +270,42 @@ badge_map = {"green": st.success, "red": st.error,
 badge_fn = badge_map.get(action_color, st.info)
 badge_fn(f"**{selected_ticker} Recommendation: {action_label}**")
 
+# ── Stock summary (stored per run; never regenerated here) ───────────────────
+import summary_store as _ss
+_sum = _ss.load(selected_ticker, str(data.get("date") or "undated")[:10])
+with st.expander(f"📝 Plain-English summary: {selected_ticker}", expanded=False):
+    if not _sum:
+        st.info(f"No stored summary for {selected_ticker} in this run. It is created at the end "
+                f"of the pipeline, or run: `python summary_agent.py {selected_ticker}`")
+    else:
+        st.markdown("**Overview (written by AI)**")
+        st.write((_sum.get("overview") or _ss.NO_OVERVIEW).replace("$", "\\$"))
+        for _title, _txt in _sum["sections"].items():
+            st.markdown(f"**{_title}**")
+            st.write(_txt.replace("$", "\\$"))
+        st.caption(f"Model {_sum['model']} (temperature {_sum['temperature']}), guidance "
+                   f"{_sum['guidance_version']}, facts hash {_sum['facts_hash'][:12]}. "
+                   "Information only; not financial advice.")
+        # Follow-up questions: answered from the stored sections and glossary only
+        _hist_key = f"sum_hist_{selected_ticker}"
+        _hist = st.session_state.setdefault(_hist_key, [])
+        for _q, _a in _hist:
+            st.markdown(f"**You:** {_q}")
+            st.write(_a.replace("$", "\\$"))
+        with st.form(f"sum_q_{selected_ticker}", clear_on_submit=True):
+            _question = st.text_input("Ask a follow-up question about this summary")
+            _go = st.form_submit_button("Ask")
+        if _go and _question.strip():
+            try:
+                import summary_agent as _sa
+                _facts = _sa.facts_of(_sum)
+                _reply = _sa.ask(selected_ticker, _facts, _hist, _question.strip())
+                if not _hist or _hist[-1][0] != _question.strip():   # refusals are not appended
+                    _hist.append((_question.strip(), _reply))
+                st.rerun()
+            except Exception as _e:
+                st.error(f"Could not answer: {_e}")
+
 # Display order: Monte Carlo comes before Strategy. tab4 is still the Strategy
 # block and tab5 the Monte Carlo block below, so they are unpacked swapped.
 tab1, tab2, tab3, tab5, tab4, tab6, tab7, tab8 = st.tabs([

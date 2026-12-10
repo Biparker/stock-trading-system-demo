@@ -8,6 +8,8 @@
  "recommended_stop": "3.0xATR (6.03%)",
  "results": {
   "1.5xATR (3.01%)": {
+   "multiplier": 1.5,
+   "stop_pct": 3.0143,
    "sharpe": 0.0225,
    "mean_ret_pct": -0.03,
    "median_ret_pct": -0.03,
@@ -18,6 +20,8 @@
    "avg_stops_yr": 0.309
   },
   "2.0xATR (4.02%)": {
+   "multiplier": 2.0,
+   "stop_pct": 4.019,
    "sharpe": 0.0647,
    "mean_ret_pct": 0.85,
    "median_ret_pct": 0.78,
@@ -28,6 +32,8 @@
    "avg_stops_yr": 0.232
   },
   "2.5xATR (5.02%)": {
+   "multiplier": 2.5,
+   "stop_pct": 5.0238,
    "sharpe": 0.0802,
    "mean_ret_pct": 0.76,
    "median_ret_pct": 0.7,
@@ -38,6 +44,8 @@
    "avg_stops_yr": 0.186
   },
   "3.0xATR (6.03%)": {
+   "multiplier": 3.0,
+   "stop_pct": 6.0285,
    "sharpe": 0.18,
    "mean_ret_pct": 1.89,
    "median_ret_pct": 1.74,

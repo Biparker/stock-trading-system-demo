@@ -1,0 +1,21 @@
+{
+  "ticker": "PRMR",
+  "run_date": "2026-12-10",
+  "model": "gpt-4.1",
+  "temperature": 0.2,
+  "guidance_version": "2026-12-10.6",
+  "facts_hash": "b5f845907909657180fe8298ae56aa56a753b321139b595f793c98c929cab391",
+  "created": "2026-12-10T13:12:52",
+  "overview": "PRMR’s Prophet model forecasts a price increase from $41.15 to $43.62 (+6.0%), with a confidence score of 0.60 based on past price fit (typical error 2.1%). Monte Carlo simulations, starting from this forecast, show 60 out of 100 paths ending higher after 90 days, with a median gain of 4.4%; most outcomes range from -23.5% to +40.6%. Sentiment from recent filings is neutral (52/100), and filings highlight risks related to write-downs and volatility. There is no analyst coverage. You currently hold 30 shares at $38.90 with a stop at $36.81. The signals generally agree on a modest upward bias, but risk and volatility warnings, along with a wide range of possible outcomes, are notable.",
+  "sections": {
+    "Forecast": "The Prophet model expects the price to go from $41.15 to $43.62 (+6.0%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.1%), not how well it has predicted future ones.",
+    "Monte Carlo": "Starting from that forecast and adding the stock's usual daily swings, about 60 of 100 simulated paths ended higher after 90 trading days. The middle result was +4.4%, and 90 of 100 fell between -23.5% and +40.6%.",
+    "Backtest": "The backtest is an entry test for new buys, so it is not applied to a stock you already hold. Your trailing stop manages this position.",
+    "Sentiment": "Filing tone alone (no analyst coverage was available) score 52 out of 100 (neutral).",
+    "Filing risks": "The latest SEC filing flags 1 risk topic: Frequent negative terms: write-down, volatility.",
+    "Your position": "You hold 30 shares bought at $38.90; a stop is recorded at $36.81. A 2.21 dollar fall a share on 30 shares is about $66.30. A trailing stop measures that fall from the highest price after it is placed, and the actual sale price can be lower if the price gaps down. Pipeline action: hold."
+  },
+  "details": {
+    "Monte Carlo detail": "About 100 of 100 paths dropped more than 5% from a high along the way. The confidence score of 52 is a points tally, not a probability: it starts at 50; +10 because more than 55 of 100 paths gained; +5 for a Sharpe ratio above 0; -10 for an average worst dip of 17.4%, over 15%. Because it starts from the forecast, this is not a second opinion on it."
+  }
+}

@@ -1,0 +1,24 @@
+===== STFD SUMMARY (2026-12-10) =====
+
+OVERVIEW (written by AI)
+STFD’s Prophet model forecasts a price decrease from $72.30 to $69.84 (-3.4%), with moderate fit to past prices (confidence 0.60, typical error 1.2%). Monte Carlo simulations, starting from this forecast, show 38 out of 100 paths ending higher after 90 days, with most results between -18.9% and +14.3%. A backtest using a 2.49% trailing stop over the past 3 years’ data had 60 out of 100 runs positive, an average gain of 8.3%, and a Sharpe ratio of 0.80, passing key thresholds. Sentiment from filings is neutral (49/100), and filings highlight risks around input costs and decreased performance. The signals conflict: the forecast expects a decline, while the backtest shows positive simulated outcomes. Watch for input cost trends and future forecasts.
+
+FORECAST
+The Prophet model expects the price to go from $72.30 to $69.84 (-3.4%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 1.2%), not how well it has predicted future ones.
+
+MONTE CARLO
+Starting from that forecast and adding the stock's usual daily swings, about 38 of 100 simulated paths ended higher after 90 trading days. The middle result was -3.1%, and 90 of 100 fell between -18.9% and +14.3%.
+
+BACKTEST
+A 90-day simulation based on the past 3 years of average return and daily swings, using only a 2.49% trailing stop: 60 of 100 runs made money, 3 of 100 lost more than 7.5%, average result +8.3%, Sharpe ratio 0.80. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.
+
+SENTIMENT
+Filing tone alone (no analyst coverage was available) score 49 out of 100 (neutral).
+
+FILING RISKS
+The latest SEC filing flags 1 risk topic: Frequent negative terms: input costs, decreased.
+
+DECISION
+Pipeline action: monitor. Not bought: 90-day forecast target $69.84 is not above the price $72.30.
+
+[model gpt-4.1, temperature 0.2, guidance 2026-12-10.6, facts hash 726533205fa5]

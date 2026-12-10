@@ -8,6 +8,7 @@ real market data and nothing is a recommendation.
 
 Writes (same layout the real system uses):
     data/pipeline_output.json
+    data/filing_risks.json
     data/positions.json
     forecasts/<TICKER>_forecast_report.json
     Analysis_Outcomes/<TICKER>_stage2_backtest.json
@@ -209,6 +210,7 @@ def build_backtest(u, rng):
             sh = q * (1 - 0.18 * abs(m - best) / 0.5) - 0.05 - abs(rng.normal(0, 0.02))
         mean = sh * 11 + rng.normal(0, 0.4)
         results[label] = {
+            "multiplier": m, "stop_pct": r2(pct, 4),
             "sharpe": r2(sh, 4), "mean_ret_pct": r2(mean), "median_ret_pct": r2(mean * 0.92),
             "p_loss_gt5": r2(max(0.1, (14 - 4 * sh) * (1 - 0.12 * (m - 1.5)) / 4), 2),
             "p_loss_tol": r2(max(0.2, (7.0 - 5.0 * sh) * (1 - 0.1 * (m - 1.5))), 2),
@@ -516,6 +518,10 @@ def main(as_of: date) -> None:
         "user_prompt": prompt, "event_alerts": alerts, "event_guard_window": 3,
     }
     (DATA_DIR / "pipeline_output.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    # Fictional SEC-filing risk topics, same layout as the real data/filing_risks.json
+    (DATA_DIR / "filing_risks.json").write_text(json.dumps(
+        {u["ticker"]: {"version": 2, "risks": [{"topic": r, "quote": "(sample text)"} for r in u["risks"]]}
+         for u in UNIVERSE}, indent=1), encoding="utf-8")
 
     # Dated trade ledger for the "vs Benchmark" tab: the two open buys plus one closed
     # round trip (STFD) so the sample shows realised and unrealised results.

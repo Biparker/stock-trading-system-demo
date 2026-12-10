@@ -81,3 +81,7 @@ data/                 pipeline_output.json, positions.json (generated)
 forecasts/            per-ticker forecast JSON (generated)
 Analysis_Outcomes/    per-ticker backtest JSON (generated)
 ```
+
+## Plain-English summaries
+
+Each stock has a stored summary (`summaries/`, built from the fictional data by `summary_agent.py`). Viewing it needs no API key. The follow-up question box calls the model through Mellea and needs `OPENAI_API_KEY` in the environment; without it the box shows an error and everything else works.

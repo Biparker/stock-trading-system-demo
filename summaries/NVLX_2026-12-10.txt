@@ -1,0 +1,24 @@
+===== NVLX SUMMARY (2026-12-10) =====
+
+OVERVIEW (written by AI)
+NVLX’s price forecast from the Prophet model suggests an 18.5% rise, but its confidence (0.60) only reflects fit to past prices, not future accuracy. Monte Carlo simulations, using both the forecast and typical daily swings, show 72 out of 100 paths ending higher after 90 days, with most results between -21.5% and +66.0%. Backtesting a trailing stop strategy over the past three years produced gains in 69 out of 100 runs, with no losses over 7.5% and an average gain of 16.2% (Sharpe ratio 1.45). Sentiment from filings is bullish (66/100), but filings also highlight risks like supply constraints and impairment. The signals generally agree on positive returns, but flagged risks and model limitations should be monitored.
+
+FORECAST
+The Prophet model expects the price to go from $138.40 to $164.00 (+18.5%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.6%), not how well it has predicted future ones.
+
+MONTE CARLO
+Starting from that forecast and adding the stock's usual daily swings, about 72 of 100 simulated paths ended higher after 90 trading days. The middle result was +16.8%, and 90 of 100 fell between -21.5% and +66.0%.
+
+BACKTEST
+A 90-day simulation based on the past 3 years of average return and daily swings, using only a 6.58% trailing stop: 69 of 100 runs made money, 0 of 100 lost more than 7.5%, average result +16.2%, Sharpe ratio 1.45. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.
+
+SENTIMENT
+Filing tone alone (no analyst coverage was available) score 66 out of 100 (bullish).
+
+FILING RISKS
+The latest SEC filing flags 1 risk topic: Frequent negative terms: supply constraints, impairment.
+
+DECISION
+Pipeline action: buy.
+
+[model gpt-4.1, temperature 0.2, guidance 2026-12-10.6, facts hash 058cecbab9c2]

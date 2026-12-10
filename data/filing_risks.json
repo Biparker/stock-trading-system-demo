@@ -1,0 +1,82 @@
+{
+ "NVLX": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: supply constraints, impairment",
+    "quote": "(sample text)"
+   }
+  ]
+ },
+ "HLXT": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: litigation, recall",
+    "quote": "(sample text)"
+   }
+  ]
+ },
+ "TRSP": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: decreased, delays",
+    "quote": "(sample text)"
+   }
+  ]
+ },
+ "CRSN": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: restructuring, markdowns",
+    "quote": "(sample text)"
+   },
+   {
+    "topic": "Elevated inventory levels",
+    "quote": "(sample text)"
+   }
+  ]
+ },
+ "PRMR": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: write-down, volatility",
+    "quote": "(sample text)"
+   }
+  ]
+ },
+ "FNBK": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: loan losses, impairment, downgrade",
+    "quote": "(sample text)"
+   },
+   {
+    "topic": "Rising credit provisions",
+    "quote": "(sample text)"
+   }
+  ]
+ },
+ "VRNT": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: competition, churn",
+    "quote": "(sample text)"
+   }
+  ]
+ },
+ "STFD": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: input costs, decreased",
+    "quote": "(sample text)"
+   }
+  ]
+ }
+}

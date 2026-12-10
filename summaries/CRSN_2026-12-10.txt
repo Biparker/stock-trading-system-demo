@@ -1,0 +1,24 @@
+===== CRSN SUMMARY (2026-12-10) =====
+
+OVERVIEW (written by AI)
+CRSN’s price forecast model projects a rise from $46.75 to $53.34 (+14.1%), but its confidence score (0.60) only reflects how well it fits past prices, not future accuracy. Monte Carlo simulations, using typical daily swings, show 69 out of 100 scenarios ending higher after 90 days, with a median gain of 11.1% and a wide range from -19.8% to +54.3%. A 90-day backtest simulation, using a trailing stop, saw 62 out of 100 runs gain, with an average return of 10.7% and a Sharpe ratio of 0.95. Sentiment from filings is neutral (54/100). Recent filings highlight risks around restructuring, markdowns, and high inventory. The pipeline action is “buy.” Signals mostly agree on positive returns, but risks and wide outcome ranges remain.
+
+FORECAST
+The Prophet model expects the price to go from $46.75 to $53.34 (+14.1%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.3%), not how well it has predicted future ones.
+
+MONTE CARLO
+Starting from that forecast and adding the stock's usual daily swings, about 69 of 100 simulated paths ended higher after 90 trading days. The middle result was +11.1%, and 90 of 100 fell between -19.8% and +54.3%.
+
+BACKTEST
+A 90-day simulation based on the past 3 years of average return and daily swings, using only a 6.86% trailing stop: 62 of 100 runs made money, 2 of 100 lost more than 7.5%, average result +10.7%, Sharpe ratio 0.95. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.
+
+SENTIMENT
+Filing tone alone (no analyst coverage was available) score 54 out of 100 (neutral).
+
+FILING RISKS
+The latest SEC filing flags 2 risk topics: Frequent negative terms: restructuring, markdowns; Elevated inventory levels.
+
+DECISION
+Pipeline action: buy.
+
+[model gpt-4.1, temperature 0.2, guidance 2026-12-10.6, facts hash 919e6f5ce204]

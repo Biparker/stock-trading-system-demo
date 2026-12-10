@@ -1,0 +1,24 @@
+===== VRNT SUMMARY (2026-12-10) =====
+
+OVERVIEW (written by AI)
+VRNT’s price is forecasted by the Prophet model to rise from $96.10 to $100.04 (+4.1%), but the model’s confidence (0.60) only reflects its fit to past prices, not future accuracy. Monte Carlo simulations show about half of scenarios ended higher after 90 days, with a typical range from -26.7% to +40.2% and a middle result of +0.8%. Backtesting over the last three years with a 7.07% trailing stop showed 62 out of 100 runs were profitable, with an average gain of +9.9% and a Sharpe ratio of 0.90, passing key performance rules. Sentiment from filings is neutral (56/100), but filings highlight risks from competition and churn. The reward/risk ratio (0.58) is below the minimum threshold.
+
+FORECAST
+The Prophet model expects the price to go from $96.10 to $100.04 (+4.1%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.3%), not how well it has predicted future ones.
+
+MONTE CARLO
+Starting from that forecast and adding the stock's usual daily swings, about 51 of 100 simulated paths ended higher after 90 trading days. The middle result was +0.8%, and 90 of 100 fell between -26.7% and +40.2%.
+
+BACKTEST
+A 90-day simulation based on the past 3 years of average return and daily swings, using only a 7.07% trailing stop: 62 of 100 runs made money, 2 of 100 lost more than 7.5%, average result +9.9%, Sharpe ratio 0.90. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.
+
+SENTIMENT
+Filing tone alone (no analyst coverage was available) score 56 out of 100 (neutral).
+
+FILING RISKS
+The latest SEC filing flags 1 risk topic: Frequent negative terms: competition, churn.
+
+DECISION
+Pipeline action: monitor. Not bought: reward/risk 0.58 is below the 1.25 minimum (target $100.04, price $96.10, stop distance $6.79).
+
+[model gpt-4.1, temperature 0.2, guidance 2026-12-10.6, facts hash 6bc6a2032172]
