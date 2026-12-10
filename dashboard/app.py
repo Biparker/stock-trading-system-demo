@@ -8,6 +8,7 @@ All data is synthetic (fictional companies and tickers). Regenerate it with:
     python generate_demo_data.py
 """
 
+import os
 import shutil
 import sys
 import tempfile
@@ -270,6 +271,28 @@ badge_map = {"green": st.success, "red": st.error,
 badge_fn = badge_map.get(action_color, st.info)
 badge_fn(f"**{selected_ticker} Recommendation: {action_label}**")
 
+# Demo fallback when no model key is set: answer from the stored sections by keyword (no network)
+_CANNED_KEYS = {
+    "Forecast": ("forecast", "predict", "target", "prophet", "price", "confidence", "error", "mape"),
+    "Monte Carlo": ("monte", "simulat", "path", "median", "range", "score", "worst"),
+    "Backtest": ("backtest", "stop", "sharpe", "pass", "fail", "trailing"),
+    "Sentiment": ("sentiment", "filing tone", "analyst", "tone"),
+    "Filing risks": ("risk", "filing", "sec"),
+    "Decision": ("buy", "bought", "decision", "action", "why", "monitor"),
+    "Your position": ("position", "hold", "shares", "cost"),
+}
+
+
+def _canned_answer(summary: dict, question: str) -> str:
+    q = question.lower()
+    best = max(summary["sections"], key=lambda t: sum(k in q for k in _CANNED_KEYS.get(t, ())))
+    hit = sum(k in q for k in _CANNED_KEYS.get(best, ()))
+    if not hit:
+        return ("Demo mode (no model key set): I can answer questions about the forecast, Monte Carlo, "
+                "backtest, sentiment, filing risks, or the decision for this stock.")
+    return f"{summary['sections'][best]}\n\n(Demo mode: answered from the stored summary, no model call.)"
+
+
 # ── Stock summary (stored per run; never regenerated here) ───────────────────
 import summary_store as _ss
 _sum = _ss.load(selected_ticker, str(data.get("date") or "undated")[:10])
@@ -297,9 +320,12 @@ with st.expander(f"📝 Plain-English summary: {selected_ticker}", expanded=Fals
             _go = st.form_submit_button("Ask")
         if _go and _question.strip():
             try:
-                import summary_agent as _sa
-                _facts = _sa.facts_of(_sum)
-                _reply = _sa.ask(selected_ticker, _facts, _hist, _question.strip())
+                if os.getenv("OPENAI_API_KEY"):
+                    import summary_agent as _sa
+                    _facts = _sa.facts_of(_sum)
+                    _reply = _sa.ask(selected_ticker, _facts, _hist, _question.strip())
+                else:
+                    _reply = _canned_answer(_sum, _question)
                 if not _hist or _hist[-1][0] != _question.strip():   # refusals are not appended
                     _hist.append((_question.strip(), _reply))
                 st.rerun()
