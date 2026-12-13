@@ -128,8 +128,41 @@ st.title("📊 Stock Trading System Dashboard")
 st.caption(
     f"Daily Briefing — {data.get('date', '—')}  •  "
     f"B. I. Parker Data Science and Consulting LLC  •  "
-    f"Pipeline: Stage 1 (Screen) → 2 (Forecast) → 3 (Sentiment) → 4 (Backtest) → 5 (Advise)"
+    f"Pipeline: Stage 1 (Screen) → 2 (Forecast) → 3 (Sentiment) → 4 (Backtest) → 5 (Advice)"
 )
+
+# ── How it works: pipeline diagram ───────────────────────────────────────────
+_PIPE_STEPS = [
+    ("1", "Screen",      "Large-cap list; drop sharp 20-day fallers",           "#4C78A8", False),
+    ("2", "Forecast",    "Prophet 90-day price forecast",                       "#54A24B", False),
+    ("3", "Sentiment",   "SEC filing tone + analyst consensus, 0-100",          "#B279A2", True),
+    ("4", "Backtest",    "Buy once, trailing stop, 90 days; Sharpe / return / loss gates", "#E8833A", False),
+    ("5", "Monte Carlo", "Range of possible outcomes",                          "#7A7A7A", False),
+    ("6", "Advice",      "Buy / Hold / Watch; shares by risk and cash",         "#C0392B", True),
+]
+with st.expander("🧭 How the pipeline works", expanded=True):
+    _parts = [
+        f'<div style="flex:1;min-width:130px;background:{c};color:#fff;border-radius:10px;'
+        f'padding:12px 10px;text-align:center;">'
+        f'<div style="font-size:0.8em;opacity:0.85;">STEP {n}</div>'
+        f'<div style="font-size:1.25em;font-weight:700;">{name}</div>'
+        f'<div style="font-size:0.82em;margin-top:6px;">{desc}</div>'
+        + ('<div style="margin-top:8px;font-size:0.75em;background:rgba(255,255,255,0.25);'
+           'border-radius:6px;padding:2px 6px;display:inline-block;">AI for text only</div>' if ai else '')
+        + '</div>'
+        for n, name, desc, c, ai in _PIPE_STEPS
+    ]
+    _arrow = '<div style="align-self:center;font-size:1.6em;color:#888;">&#9654;</div>'
+    st.markdown(
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;">'
+        + _arrow.join(_parts) + '</div>',
+        unsafe_allow_html=True,
+    )
+    st.caption(
+        "No AI model decides what to buy: every screen, score, backtest and buy rule is "
+        "plain, testable code. AI is used only to extract quoted filing risks (step 3) and "
+        "to write the plain-English summary (step 6)."
+    )
 
 st.info(
     "🧪 **DEMO — sample data.** Companies, tickers, prices, forecasts and results are "
@@ -1249,8 +1282,8 @@ with tab8:
             _r, _s = _c["res"], _c["res"]["summary"]
             _beat_all = _s["beats_sector"] and _s["beats_spy"]
             _msg = (f"As of {_s['as_of']}: portfolio **{_s['actual_ret']:+.2f}%** "
-                    f"(${_s['actual_pl']:+,.2f}) vs sector ETFs **{_s['sector_ret']:+.2f}%** "
-                    f"and S&P 500 **{_s['spy_ret']:+.2f}%** on ${_s['invested']:,.2f} invested.")
+                    f"(\\${_s['actual_pl']:+,.2f}) vs sector ETFs **{_s['sector_ret']:+.2f}%** "
+                    f"and S&P 500 **{_s['spy_ret']:+.2f}%** on \\${_s['invested']:,.2f} invested.")
             if _beat_all:
                 st.success("✅ Beating both benchmarks. " + _msg)
             elif _s["beats_sector"] or _s["beats_spy"]:
