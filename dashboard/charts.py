@@ -48,7 +48,7 @@ def forecast_chart(forecast_series: list, ticker: str,
         entry_price:      current/entry price (optional amber line)
         price_history:    list of {date, close, split} from forecast JSON
         model_metrics:    dict with residual_std, direction_accuracy, mape, etc.
-        forecast_signal:  MeLLeA ForecastDecision dict for PASS/FAIL signal
+        forecast_signal:  forecast decision dict for PASS/FAIL signal
     """
     has_history = bool(price_history)
 
@@ -349,7 +349,7 @@ def mean_return_bar_chart(backtest_raw: dict, ticker: str) -> go.Figure:
 
 def portfolio_performance_chart(combined_scores: dict, actions: dict | None = None) -> go.Figure:
     """
-    Horizontal bar chart of combined MeLLeA scores for all tickers.
+    Horizontal bar chart of combined scores for all tickers.
     The score only RANKS candidates; it is not a buy threshold. When `actions` is given,
     bars are coloured by the pipeline's decision (buy / hold / sell / monitor) instead.
     """
@@ -376,7 +376,7 @@ def portfolio_performance_chart(combined_scores: dict, actions: dict | None = No
         textposition="outside",
     ))
     fig.update_layout(
-        title=dict(text="MeLLeA Ranking Score (0–100) — green = buy, gray = not bought", font=dict(size=14)),
+        title=dict(text="Combined Ranking Score (0–100) — green = buy, gray = not bought", font=dict(size=14)),
         xaxis=dict(range=[0, 105], title="Ranking score (orders candidates; not a buy threshold)"),
         height=max(220, len(tickers) * 42),
         margin=dict(l=10, r=40, t=50, b=10),

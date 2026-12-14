@@ -274,7 +274,7 @@ if event_alerts:
     st.divider()
 
 # ── Row 2: Portfolio Combined Scores ──────────────────────────────────────────
-st.subheader("📊 MeLLeA Combined Scores — All Candidates")
+st.subheader("📊 Combined Scores — All Candidates")
 combined_scores = data.get("combined_scores", {})
 if combined_scores:
     st.plotly_chart(
