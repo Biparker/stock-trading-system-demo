@@ -1,0 +1,21 @@
+{
+  "ticker": "CRSN",
+  "run_date": "2026-12-13",
+  "model": "gpt-4.1",
+  "temperature": 0.2,
+  "guidance_version": "2026-12-10.6",
+  "facts_hash": "734cf23aaeb5a69ddae61fea9985ed6384f2c8960de81e7beec3efbc93532dcf",
+  "created": "2026-12-13T20:01:18",
+  "overview": "The Prophet model expects the price to go from $46.75 to $45.77 (-2.1%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 40 of 100 paths ended higher after 90 trading days (median -4.7%). The backtest, using a 6.86% trailing stop, made money in 62 of 100 runs with an average result of +10.7% and a Sharpe ratio of 0.95, and it passes the rules. Filing sentiment is neutral (54 out of 100), and the filing flags Frequent negative terms: restructuring, markdowns; Elevated inventory levels. The signals conflict, so watch how they develop. The pipeline action is monitor; not bought because 90-day forecast target $45.77 is not above the price $46.75.",
+  "sections": {
+    "Forecast": "The Prophet model expects the price to go from $46.75 to $45.77 (-2.1%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.3%), not how well it has predicted future ones.",
+    "Monte Carlo": "Starting from that forecast and adding the stock's usual daily swings, about 40 of 100 simulated paths ended higher after 90 trading days. The middle result was -4.7%, and 90 of 100 fell between -31.2% and +32.4%.",
+    "Backtest": "A 90-day simulation based on the past 3 years of average return and daily swings, using only a 6.86% trailing stop: 62 of 100 runs made money, 2 of 100 lost more than 7.5%, average result +10.7%, Sharpe ratio 0.95. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.",
+    "Sentiment": "Filing tone alone (no analyst coverage was available) score 54 out of 100 (neutral).",
+    "Filing risks": "The latest SEC filing flags 2 risk topics: Frequent negative terms: restructuring, markdowns; Elevated inventory levels.",
+    "Decision": "Pipeline action: monitor. Not bought: 90-day forecast target $45.77 is not above the price $46.75."
+  },
+  "details": {
+    "Monte Carlo detail": "About 100 of 100 paths dropped more than 5% from a high along the way. The confidence score of 31 is a points tally, not a probability: it starts at 50; -15 because fewer than 45 of 100 paths gained; +0 for the Sharpe ratio; -10 for an average worst dip of 21.5%, over 15%. Because it starts from the forecast, this is not a second opinion on it."
+  }
+}

@@ -23,6 +23,7 @@ import pandas as pd
 
 from data_loader import (
     load_pipeline_output,
+    load_filing_risks,
     load_forecast_series,
     load_forecast_metadata,
     load_backtest_raw,
@@ -43,6 +44,56 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+# ── Presentation mode: large fonts so the audience can read from the back ─────
+# Streamlit sizes text in rem, so raising the root size scales almost everything.
+PRESENTATION_FONT_PX = 16       # default is 16; lower this for normal desktop use
+PLOT_FONT_SCALE = 1.0           # multiplier for font sizes inside Plotly charts
+PLOT_FONT_MIN = 0               # base chart font (axis ticks, legends)
+
+st.markdown(
+    f"<style>html {{ font-size: {PRESENTATION_FONT_PX}px !important; }}"
+    "section[data-testid='stSidebar'] { min-width: 24rem !important; }"
+    "</style>",
+    unsafe_allow_html=True,
+)
+
+
+def _scale_fonts(node):
+    """Recursively scale every `size` found inside a *font dict of a Plotly figure dict."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k.endswith("font") and isinstance(v, dict) and isinstance(v.get("size"), (int, float)):
+                v["size"] = round(v["size"] * PLOT_FONT_SCALE)
+            _scale_fonts(v)
+    elif isinstance(node, (list, tuple)):
+        for v in node:
+            _scale_fonts(v)
+
+
+def _big_fonts(fig):
+    import plotly.graph_objects as _go
+    d = fig.to_dict()
+    _scale_fonts(d)
+    lay = d.setdefault("layout", {})
+    base = lay.setdefault("font", {})
+    base["size"] = max(round(base.get("size", 0) * PLOT_FONT_SCALE), PLOT_FONT_MIN)
+    return _go.Figure(d)
+
+
+_orig_plotly_chart = getattr(st.plotly_chart, "_orig", st.plotly_chart)  # rerun-safe
+
+
+def _plotly_chart_big(fig, *args, **kwargs):
+    try:
+        fig = _big_fonts(fig)
+    except Exception:
+        pass  # never let styling break a chart
+    return _orig_plotly_chart(fig, *args, **kwargs)
+
+
+_plotly_chart_big._orig = _orig_plotly_chart
+st.plotly_chart = _plotly_chart_big
 
 # Clear cache on every run to prevent stale data
 st.cache_data.clear()
@@ -144,10 +195,10 @@ with st.expander("🧭 How the pipeline works", expanded=True):
     _parts = [
         f'<div style="flex:1;min-width:130px;background:{c};color:#fff;border-radius:10px;'
         f'padding:12px 10px;text-align:center;">'
-        f'<div style="font-size:0.8em;opacity:0.85;">STEP {n}</div>'
+        f'<div style="font-size:0.9em;opacity:0.9;">STEP {n}</div>'
         f'<div style="font-size:1.25em;font-weight:700;">{name}</div>'
-        f'<div style="font-size:0.82em;margin-top:6px;">{desc}</div>'
-        + ('<div style="margin-top:8px;font-size:0.75em;background:rgba(255,255,255,0.25);'
+        f'<div style="font-size:0.95em;margin-top:6px;">{desc}</div>'
+        + ('<div style="margin-top:8px;font-size:0.85em;background:rgba(255,255,255,0.25);'
            'border-radius:6px;padding:2px 6px;display:inline-block;">AI for text only</div>' if ai else '')
         + '</div>'
         for n, name, desc, c, ai in _PIPE_STEPS
@@ -486,12 +537,21 @@ with tab3:
                 "Score": f"{sent.get('sentiment_score', 0):.1f}",
                 "Label": sent.get("sentiment_label", "—").capitalize(),
                 "Confidence": f"{sent.get('confidence', 0):.2%}",
-                "Risk": sent.get("risk_level", "—").upper(),
+                "Negative wording": sent.get("risk_level", "—").upper(),
+                "Filing risks": "; ".join(
+                    r["topic"] for r in ((load_filing_risks(ticker) or {}).get("risks") or [])[:2]
+                ) or "—",
             })
 
     if sentiment_rows:
         sentiment_df = pd.DataFrame(sentiment_rows)
         st.dataframe(sentiment_df, width='stretch', hide_index=True)
+        st.caption(
+            "Negative wording = how heavily the latest SEC filing text uses negative and "
+            "uncertain words. It sizes positions (High cuts shares by 20%) but is not a risk "
+            "rating for the company. For actual risks, see the Filing risks column and the "
+            "quoted filing risks below."
+        )
     else:
         st.warning("No sentiment data available")
 
@@ -503,7 +563,7 @@ with tab3:
         # Metrics
         s1, s3, s4 = st.columns(3)
         s1.metric("Sentiment Score",    f"{sentiment_signal.get('sentiment_score',0):.1f}/100")
-        s3.metric("Risk Level",         sentiment_signal.get("risk_level","—").upper())
+        s3.metric("Negative wording",   sentiment_signal.get("risk_level","—").upper())
         s4.metric("Position Multiplier",f"{sentiment_signal.get('position_multiplier',1.0):.2f}×")
 
         # Progress bar
@@ -523,7 +583,7 @@ with tab3:
         # Key risks
         key_risks = sentiment_signal.get("key_risks", [])
         if key_risks:
-            st.markdown("**Key Risks Identified:**")
+            st.markdown("**Most frequent negative wordage:**")
             for risk in key_risks:
                 st.markdown(f"- {risk}")
 
@@ -542,6 +602,26 @@ with tab3:
     else:
         st.info(f"Limited sentiment data for {selected_ticker}. "
                 f"EDGAR filings analysis in progress...")
+
+    # SEC filing risks: the filing's own words under a short topic label
+    st.markdown("---")
+    st.markdown(f"**Risks from the latest SEC filing: {selected_ticker}**")
+    _fr = load_filing_risks(selected_ticker)
+    if not _fr:
+        st.info("Not read yet. Run the pipeline, or: "
+                f"`python filing_risks.py {selected_ticker}`")
+    else:
+        _f = _fr.get("filing")
+        if _f:
+            st.caption(f"[{_f['form']} filed {_f['filing_date']}]({_f['url']})")
+        if not _fr["risks"]:
+            st.info("No risk passed the checks for this filing. That does not mean there are none.")
+        for _r in _fr["risks"]:
+            # escape $ so dollar amounts are not rendered as math
+            st.markdown(f"**{_r['topic']}**".replace("$", "\\$"))
+            st.markdown(f"> {_r['quote']}".replace("$", "\\$"))
+        st.caption("Quotes are verbatim (spacing aside). Topics are chosen by an AI model and "
+                   "the list may miss important risks. Information only - not used for buy decisions.")
 
 # ── Tab 4: Strategy ───────────────────────────────────────────────────────────
 with tab4:
@@ -679,7 +759,7 @@ with tab4:
         st.info(
             f"**Why {selected_ticker}'s sentiment multiplier is {_final:.2f}×:** "
             f"its sentiment label is **{_lab.replace('_', ' ')}** (factor {_lm:.2f}) and its "
-            f"risk level is **{_rsk.replace('_', ' ')}** (factor {_rm:.2f}). "
+            f"negative-wording level is **{_rsk.replace('_', ' ')}** (factor {_rm:.2f}). "
             f"{_lm:.2f} × {_rm:.2f} = {_raw:.2f}{_clamp}.\n\n"
             "The multiplier changes from stock to stock because each stock gets its own "
             "sentiment label from its SEC filings blended with Yahoo analyst consensus, "

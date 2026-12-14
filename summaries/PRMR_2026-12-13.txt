@@ -1,7 +1,7 @@
-===== PRMR SUMMARY (2026-12-10) =====
+===== PRMR SUMMARY (2026-12-13) =====
 
 OVERVIEW (written by AI)
-PRMR’s Prophet model forecasts a price increase from $41.15 to $43.62 (+6.0%), with a confidence score of 0.60 based on past price fit (typical error 2.1%). Monte Carlo simulations, starting from this forecast, show 60 out of 100 paths ending higher after 90 days, with a median gain of 4.4%; most outcomes range from -23.5% to +40.6%. Sentiment from recent filings is neutral (52/100), and filings highlight risks related to write-downs and volatility. There is no analyst coverage. You currently hold 30 shares at $38.90 with a stop at $36.81. The signals generally agree on a modest upward bias, but risk and volatility warnings, along with a wide range of possible outcomes, are notable.
+The Prophet model expects the price to go from $41.15 to $43.62 (+6.0%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 60 of 100 paths ended higher after 90 trading days (median +4.4%). You hold 30 shares bought at $38.90, with a trailing stop recorded at $36.81. Filing sentiment is neutral (52 out of 100), and the filing flags Frequent negative terms: write-down, volatility. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is hold.
 
 FORECAST
 The Prophet model expects the price to go from $41.15 to $43.62 (+6.0%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.1%), not how well it has predicted future ones.

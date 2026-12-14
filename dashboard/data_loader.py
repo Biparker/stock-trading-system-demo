@@ -76,6 +76,15 @@ def _merge_single_ticker_output(data: dict, single_path: Path) -> dict:
     return data
 
 
+def load_filing_risks(ticker: str):
+    """Saved SEC filing risks for a ticker (data/filing_risks.json), or None."""
+    try:
+        with open(DATA_DIR / "filing_risks.json", encoding="utf-8") as f:
+            return json.load(f).get(ticker)
+    except (OSError, ValueError):
+        return None
+
+
 def load_pipeline_output() -> dict:
     """
     Load the latest pipeline output.

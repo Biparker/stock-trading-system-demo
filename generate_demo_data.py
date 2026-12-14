@@ -53,16 +53,16 @@ UNIVERSE = [
          risk="medium", best=2.5, q=1.45, role="buy",
          risks=["Frequent negative terms: supply constraints, impairment"]),
     dict(ticker="HLXT", name="Helixa Therapeutics Inc.", sector="Healthcare",
-         price=84.20, vol=0.27, drift=0.12, ret=12.4, sent=61.5,
-         risk="low", best=2.5, q=1.20, role="buy",
+         price=84.20, vol=0.27, drift=0.12, ret=3.8, sent=61.5,
+         risk="low", best=2.5, q=1.20, role="monitor",
          risks=["Frequent negative terms: litigation, recall"]),
     dict(ticker="TRSP", name="Transpora Logistics Group", sector="Industrials",
-         price=57.85, vol=0.24, drift=0.09, ret=9.2, sent=57.0,
-         risk="low", best=2.0, q=1.05, role="buy",
+         price=57.85, vol=0.24, drift=0.09, ret=2.9, sent=57.0,
+         risk="low", best=2.0, q=1.05, role="monitor",
          risks=["Frequent negative terms: decreased, delays"]),
     dict(ticker="CRSN", name="Cresson Home Brands", sector="Consumer Discretionary",
-         price=46.75, vol=0.33, drift=0.10, ret=14.1, sent=54.3,
-         risk="medium", best=3.0, q=0.95, role="buy",
+         price=46.75, vol=0.33, drift=0.10, ret=-2.1, sent=54.3,
+         risk="medium", best=3.0, q=0.95, role="monitor",
          risks=["Frequent negative terms: restructuring, markdowns", "Elevated inventory levels"]),
     dict(ticker="PRMR", name="Primera Energy Partners", sector="Energy",
          price=41.15, vol=0.31, drift=0.07, ret=6.0, sent=52.0,
@@ -340,6 +340,68 @@ def mc_portfolio(members, rng):
 
 
 # ── main ────────────────────────────────────────────────────────────────────
+def _demo_overview(t: str, out: dict) -> str:
+    """Overview written in code from the sample data (the real app has a model write this).
+    Every number is formatted as in the stored sections, so the app's own checks pass."""
+    fc, mc = out["forecast"][t], out["monte_carlo"][t]["results"]
+    st, bt = out["sentiment"][t], out["backtest"][t]
+    pos = json.loads((DATA_DIR / "positions.json").read_text(encoding="utf-8"))["open_positions"].get(t)
+    raw = json.loads((ROOT / "Analysis_Outcomes" / f"{t}_stage2_backtest.json").read_text(encoding="utf-8"))
+    row = raw["results"][raw["recommended_stop"]]
+    risks = (json.loads((DATA_DIR / "filing_risks.json").read_text(encoding="utf-8"))
+             .get(t, {}).get("risks", []))
+    action = out["actions_by_ticker"].get(t, "none")
+    why = (out.get("monitor_reasons") or {}).get(t)
+
+    s = [f"The Prophet model expects the price to go from ${fc['current_price']:.2f} to "
+         f"${fc['target_price']:.2f} ({fc['predicted_return_pct']:+.1f}%), with confidence "
+         f"{fc['model_confidence']:.2f} based on past price fit.",
+         f"In the Monte Carlo simulation about {mc['win_rate_pct']:.0f} of 100 paths ended higher "
+         f"after 90 trading days (median {mc['median_return_pct']:+.1f}%)."]
+    if pos:
+        s.append(f"You hold {pos['shares']:g} shares bought at ${pos['cost_basis']:.2f}, with a "
+                 f"trailing stop recorded at ${pos['stop']:.2f}.")
+    else:
+        s.append(f"The backtest, using a {row['stop_pct']:.2f}% trailing stop, made money in "
+                 f"{row['p_profit']:.0f} of 100 runs with an average result of {row['mean_ret_pct']:+.1f}% "
+                 f"and a Sharpe ratio of {row['sharpe']:.2f}, and it "
+                 f"{'passes' if raw['stage2_pass'] else 'fails'} the rules.")
+    s.append(f"Filing sentiment is {st['sentiment_label'].replace('_', ' ')} "
+             f"({st['sentiment_score']:.0f} out of 100)"
+             + (f", and the filing flags {'; '.join(r['topic'] for r in risks)}." if risks else "."))
+    up = [fc["predicted_return_pct"] > 0, mc["win_rate_pct"] > 50, st["sentiment_score"] >= 50]
+    s.append("The signals mostly agree on an upward bias; watch the flagged risks." if all(up) else
+             "The signals mostly agree on a cautious outlook."
+             if not any(up) else
+             "The signals conflict, so watch how they develop.")
+    s.append(f"The pipeline action is {action}" + (f"; not bought because {why}." if why else "."))
+    return " ".join(s)
+
+
+def write_summaries(tickers) -> None:
+    """Stored per-stock summaries for the dashboard's 'Plain-English summary' box, dated to
+    this run. Without this the box finds nothing, because summaries are keyed by run date."""
+    import hashlib
+    import summary_agent as sa
+    import summary_store as ss
+    for old in ss.SUMMARY_DIR.glob("*"):
+        old.unlink()
+    out = json.loads((DATA_DIR / "pipeline_output.json").read_text(encoding="utf-8"))
+    run_date = str(out["date"])[:10]
+    for t in tickers:
+        sec, extra = sa.sections(t), sa.details(t)
+        facts = "\n".join(f"{k}: {v}" for k, v in sec.items())
+        text = _demo_overview(t, out)
+        ok, why = sa.overview_check(facts)(text)
+        assert ok, f"{t} overview fails the app's own checks: {why}"
+        ss.save({"ticker": t, "run_date": run_date, "model": sa.MODEL, "temperature": sa.TEMPERATURE,
+                 "guidance_version": sa.GUIDANCE_VERSION,
+                 "facts_hash": hashlib.sha256((facts + json.dumps(extra, sort_keys=True))
+                                              .encode("utf-8")).hexdigest(),
+                 "created": datetime.now().isoformat(timespec="seconds"),
+                 "overview": text, "sections": sec, "details": extra})
+
+
 def main(as_of: date) -> None:
     for d in (DATA_DIR, FORECASTS_DIR, OUTCOMES_DIR):
         d.mkdir(exist_ok=True)
@@ -465,11 +527,11 @@ def main(as_of: date) -> None:
     ex_d = (last_bday + 2 * bd); er_d = (last_bday + 3 * bd)
     alerts = [
         {"ticker": "TRSP", "event_type": "ex_dividend", "event_date": ex_d.strftime("%Y-%m-%d"),
-         "days_until_event": 2, "position_context": "buy", "severity": "critical",
+         "days_until_event": 2, "position_context": "monitor", "severity": "critical",
          "recommendation": "Ex-dividend in 2 days: the price usually drops by the dividend amount. "
                            "Consider buying after that date."},
         {"ticker": "HLXT", "event_type": "earnings", "event_date": er_d.strftime("%Y-%m-%d"),
-         "days_until_event": 3, "position_context": "buy", "severity": "warning",
+         "days_until_event": 3, "position_context": "monitor", "severity": "warning",
          "recommendation": "Earnings in 3 days: expect a large move. Consider waiting for the report."},
     ]
 
@@ -478,10 +540,11 @@ def main(as_of: date) -> None:
     buy_txt = "; ".join(f"{t} ({p['shares']} sh @ ${p['price']:.2f} = ${p['cost']:,.2f}, stop ${p['stop_price']:.2f})"
                         for t, p in buy_plan.items())
     prompt = (
-        f"[SAMPLE DATA] Recommended buys, in score order: {buy_txt}.\n"
-        f"Planned spend ${planned:,.2f} of ${cash:,.2f} cash; ${cash - planned:,.2f} would remain. "
-        f"Nothing is bought until you place the orders at your broker and record them under Record Fills.\n"
-        f"You currently hold: {held_txt}."
+        (f"[SAMPLE DATA] Recommended buys, in score order: {buy_txt}.\n"
+         f"Planned spend ${planned:,.2f} of ${cash:,.2f} cash; ${cash - planned:,.2f} would remain. "
+         f"Nothing is bought until you place the orders at your broker and record them under Record Fills.\n"
+         if buy_plan else f"[SAMPLE DATA] No buys recommended. Cash available: ${cash:,.2f}.\n")
+        + f"Open positions: {', '.join(held)}.\n"
         f"Not bought:\n" + "\n".join(f"  - {t} (score {info[t]['score']:.1f}): {reasons[t]}." for t in mons)
         + "\n\n**Data Currency:**\n\n| Ticker | Prophet 90-day Forecast | Sentiment Report | Backtest |\n"
           "|--------|------------------------|------------------|----------|\n"
@@ -545,6 +608,8 @@ def main(as_of: date) -> None:
         "trades": trades,
     }
     (DATA_DIR / "positions.json").write_text(json.dumps(positions, indent=2), encoding="utf-8")
+
+    write_summaries(order)
 
     print(f"Wrote sample data as of {as_of_s} for {len(order)} fictional tickers")
     print(f"  buy {buys} | hold {holds} | monitor {mons}")
