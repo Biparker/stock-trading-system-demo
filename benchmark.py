@@ -104,7 +104,10 @@ def run(trades: list, prices: pd.DataFrame, etf_of: dict) -> pd.DataFrame:
     """
     if not trades:
         return pd.DataFrame()
-    tr = sorted(trades, key=lambda x: x["date"])
+    # Same-day trades: process BUYs before SELLs (as unmatched_sells does). Ledger order within
+    # a day is arbitrary, and a SELL read before its BUY would be skipped as unmatched, leaving
+    # the BUY "held" forever and marked to market, which overstated the actual side.
+    tr = sorted(trades, key=lambda x: (x["date"], x["side"] != "BUY"))
     px = prices.ffill()
     days = px.index[px.index >= pd.Timestamp(tr[0]["date"])]
 

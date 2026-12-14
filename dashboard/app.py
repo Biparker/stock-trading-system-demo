@@ -96,6 +96,9 @@ _plotly_chart_big._orig = _orig_plotly_chart
 st.plotly_chart = _plotly_chart_big
 
 # Clear cache on every run to prevent stale data
+import glossary
+glossary.install(st)   # hover definitions on metrics and table headers
+
 st.cache_data.clear()
 
 # ── Load pipeline data ────────────────────────────────────────────────────────
@@ -142,12 +145,14 @@ with st.sidebar:
                   "no_data": "🔴 No data yet"}.get(data.get("mode", ""), "⚪ Unknown")
     st.metric("Pipeline Mode", mode_label)
     st.metric("Last Run",      data.get("date", "—"))
-    st.metric("Budget",        f"${data.get('budget', 2500):,.0f}")
+    st.metric("Budget",        f"${data.get('budget', 2250):,.0f}")
     st.metric("Cash Remaining",f"${_live_cash:,.2f}")
     st.divider()
 
     all_tickers = data.get("all_tickers", ["AMGN"])
     selected_ticker = st.selectbox("🔍 Ticker Detail View", all_tickers)
+    st.divider()
+    glossary.render_glossary(st)
     st.divider()
 
     # Quick actions list
@@ -240,7 +245,7 @@ col_a, col_b, col_d = st.columns(3)
 col_a.metric("Positions to Buy",  len(data.get("tickers_to_buy",  [])))
 col_b.metric("Positions Held",    len(data.get("tickers_to_hold", [])))
 col_d.metric("Cash Remaining",    f"${_live_cash:,.2f}",
-             delta=f"of ${data.get('budget', 2500):.0f} budget")
+             delta=f"of ${data.get('budget', 2250):.0f} budget")
 
 user_prompt = data.get("user_prompt", "")
 if user_prompt:
@@ -932,7 +937,7 @@ with tab6:
             por1, por2, por3, por4 = st.columns(4)
             por1.metric("Mean Return", f"{pres.get('mean_return_pct', 0):+.1f}%")
             por2.metric("Win Rate", f"{pres.get('win_rate_pct', 0):.1f}%")
-            por3.metric("Sharpe Ratio", f"{pres.get('sharpe_ratio', 0):.3f}")
+            por3.metric("Simulated Sharpe Ratio", f"{pres.get('sharpe_ratio', 0):.3f}")
             por4.metric("Max Drawdown", f"{pres.get('max_drawdown_pct', 0):.1f}%")
 
             por5, por6, por7, por8 = st.columns(4)
@@ -1137,7 +1142,7 @@ with tab6:
                 f"{summary_icon} **Portfolio Monte Carlo Analysis** ({pmc.get('n_simulations', 0)} simulations):\n\n"
                 f"Based on your {pmc.get('portfolio_size', 0)}-stock portfolio with dollar-value weighting, "
                 f"the 90-day outlook shows a **{mean_ret:+.1f}% mean return** with a **{win_rate:.1f}% win rate**. "
-                f"The Sharpe ratio of {sharpe:.3f} indicates {'strong' if sharpe > 0.5 else 'weak'} risk-adjusted returns. "
+                f"The simulated Sharpe ratio of {sharpe:.3f} indicates {'strong' if sharpe > 0.5 else 'weak'} risk-adjusted returns. "
                 f"Maximum portfolio drawdown risk is **{max_dd:.1f}%**, which occurs in {pres.get('portfolio_stop_hits_pct', 0):.0f}% of simulations. "
                 f"Overall portfolio confidence is **{confidence}/100** ({rec_text})."
             )
@@ -1160,7 +1165,40 @@ with tab7:
     # ---- open positions -----------------------------------------------------
     st.markdown("**Open positions**")
     _held = _state["open_positions"]
-    st.metric("Cash available", f"${_state['cash_available']:,.2f}")
+    _cost_total = sum((p.get("shares") or 0) * (p.get("cost_basis") or 0) for p in _held.values())
+    _av, _av_date = _state.get("account_value"), _state.get("account_value_date")
+    bal1, bal2, bal3 = st.columns(3)
+    bal1.metric("Cash available", f"${_state['cash_available']:,.2f}")
+    bal2.metric("Account value", f"${_av:,.2f}" if _av is not None else "—",
+                f"as of {_av_date}" if _av is not None else "not entered yet",
+                delta_color="off",
+                help="Total value from Merrill (cash + holdings at market). Enter it below; "
+                     "the app only tracks holdings at cost.")
+    if _av is not None:
+        _implied = _av - _state["cash_available"]
+        bal3.metric("Holdings at market", f"${_implied:,.2f}",
+                    f"{_implied - _cost_total:+,.2f} vs cost ${_cost_total:,.2f}",
+                    help="Account value minus cash. Compared with what you paid for the open positions.")
+        if _av_date and (pd.Timestamp.today().normalize() - pd.Timestamp(_av_date)).days > 7:
+            st.warning(f"Account value was entered on {_av_date}. Update it so these figures stay accurate.")
+    with st.expander("Update balances from Merrill"):
+        st.caption("Enter the cash and total account value shown at Merrill. Saving replaces the "
+                   "stored figures; it does not record any trades.")
+        _bc1, _bc2 = st.columns(2)
+        _new_cash = _bc1.number_input("Cash ($)", min_value=0.0, step=1.0, format="%.2f",
+                                      value=float(_state["cash_available"]), key="bal_cash")
+        _new_av = _bc2.number_input("Total account value ($)", min_value=0.0, step=1.0, format="%.2f",
+                                    value=float(_av if _av is not None else 0.0), key="bal_value")
+        if st.button("Save balances", key="bal_save"):
+            if _new_av and _new_av < _new_cash:
+                st.error("Account value can't be less than cash. Check the two figures.")
+            else:
+                _state["cash_available"] = round(_new_cash, 2)
+                if _new_av:
+                    _uc.set_account_value(_state, _new_av)
+                _uc.save(_pos_file, _state)
+                st.session_state["fills_msg"] = "Balances saved."
+                st.rerun()
     if _held:
         st.dataframe(pd.DataFrame([{
             "Stock": t, "Shares": p.get("shares"), "Cost basis": p.get("cost_basis"),

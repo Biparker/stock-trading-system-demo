@@ -7,6 +7,7 @@ daily_pipeline.py never records buys/sells itself; run this after each broker fi
 Usage (from stock-trading-system/):
     python update_cash.py --show
     python update_cash.py --set 2250.00
+    python update_cash.py --set-value 2172.00                  # total account value from Merrill
     python update_cash.py --buy  MAR --shares 2 --price 428.39 [--stop 411.75]
     python update_cash.py --sell MAR --shares 2 --price 440.00
     python update_cash.py --sell MAR --all --price 440.00      # close whole position
@@ -54,8 +55,23 @@ def save(path: Path, d: dict) -> None:
     os.replace(tmp, path)  # atomic: never leaves a half-written file
 
 
+def set_account_value(d: dict, value: float) -> str:
+    """Record the broker's total account value (cash + holdings at market) and today's date.
+
+    Stored separately from cash_available. It is a reported figure, never computed here,
+    because the app only knows holdings at cost, not at market.
+    """
+    if value < 0:
+        raise ValueError("Account value cannot be negative.")
+    d["account_value"] = round(float(value), 2)
+    d["account_value_date"] = date.today().isoformat()
+    return f"Account value set to ${d['account_value']:,.2f} (as of {d['account_value_date']})."
+
+
 def show(d: dict) -> None:
     print(f"Cash available: ${d['cash_available']:,.2f}")
+    if d.get("account_value") is not None:
+        print(f"Account value:  ${d['account_value']:,.2f} (as of {d.get('account_value_date', '?')})")
     pos = d["open_positions"]
     if not pos:
         print("Open positions: none")
@@ -528,6 +544,8 @@ def main() -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--show", action="store_true", help="Print cash and holdings")
     g.add_argument("--set", type=float, metavar="AMOUNT", help="Set cash_available directly")
+    g.add_argument("--set-value", type=float, metavar="AMOUNT",
+                   help="Record total account value (cash + holdings at market) from Merrill")
     g.add_argument("--buy", metavar="TICKER", help="Record a buy fill")
     g.add_argument("--sell", metavar="TICKER", help="Record a sell fill")
     g.add_argument("--import", dest="import_file", type=Path, metavar="FILE",
@@ -558,6 +576,13 @@ def main() -> int:
             print("Refusing negative cash (use --force).")
             return 1
         d["cash_available"] = round(a.set, 2)
+
+    elif a.set_value is not None:
+        try:
+            print(set_account_value(d, a.set_value))
+        except ValueError as e:
+            print(e)
+            return 1
 
     elif a.import_file:
         try:

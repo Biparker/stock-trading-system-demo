@@ -597,8 +597,12 @@ def main(as_of: date) -> None:
               _trade(last_bday - 9 * bd, "SELL", "STFD", 12, 72.90)]
     trades.sort(key=lambda x: x["date"])
 
+    _px = {u["ticker"]: u["price"] for u in UNIVERSE}
     positions = {
         "as_of": as_of_s, "cash_available": r2(cash),
+        # fictional broker-reported total: cash + holdings at the sample prices
+        "account_value": r2(cash + sum(sh * _px[t] for t, (sh, cb) in held.items())),
+        "account_value_date": as_of_s,
         "open_positions": {t: {"shares": float(sh), "cost_basis": cb,
                                "stop": r2(cb * (1 - info[t]["stop_pct"] / 100)),
                                "added_date": (last_bday - 20 * bd).strftime("%Y-%m-%d")}

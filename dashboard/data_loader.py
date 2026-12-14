@@ -102,7 +102,7 @@ def load_pipeline_output() -> dict:
         data.setdefault("tickers_to_monitor", [])
         data.setdefault("stop_loss_orders",   {})
         data.setdefault("combined_scores",    {})
-        data.setdefault("cash_remaining",     2500.0)
+        data.setdefault("cash_remaining",     2250.0)
         data.setdefault("user_prompt",
                         "Pipeline has not run yet. "
                         "Run `python generate_demo_data.py` to generate data.")
@@ -121,8 +121,8 @@ def load_pipeline_output() -> dict:
     return {
         "date":               datetime.now().strftime("%Y-%m-%d"),
         "mode":               "no_data",
-        "budget":             2500.0,
-        "cash_remaining":     2500.0,
+        "budget":             2250.0,
+        "cash_remaining":     2250.0,
         "all_tickers":        _DEFAULT_TICKERS,
         "tickers_to_buy":     [],
         "tickers_to_hold":    [],
