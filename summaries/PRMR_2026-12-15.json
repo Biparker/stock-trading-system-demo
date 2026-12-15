@@ -1,11 +1,11 @@
 {
   "ticker": "PRMR",
-  "run_date": "2026-12-13",
+  "run_date": "2026-12-15",
   "model": "gpt-4.1",
   "temperature": 0.2,
   "guidance_version": "2026-12-10.6",
   "facts_hash": "b5f845907909657180fe8298ae56aa56a753b321139b595f793c98c929cab391",
-  "created": "2026-12-13T20:01:18",
+  "created": "2026-12-15T10:56:06",
   "overview": "The Prophet model expects the price to go from $41.15 to $43.62 (+6.0%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 60 of 100 paths ended higher after 90 trading days (median +4.4%). You hold 30 shares bought at $38.90, with a trailing stop recorded at $36.81. Filing sentiment is neutral (52 out of 100), and the filing flags Frequent negative terms: write-down, volatility. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is hold.",
   "sections": {
     "Forecast": "The Prophet model expects the price to go from $41.15 to $43.62 (+6.0%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.1%), not how well it has predicted future ones.",

@@ -1,0 +1,21 @@
+{
+  "ticker": "BWUT",
+  "run_date": "2026-12-15",
+  "model": "gpt-4.1",
+  "temperature": 0.2,
+  "guidance_version": "2026-12-10.6",
+  "facts_hash": "5b94005887cf0a2773e0df0023a7ed821c361c71afdef19ad4e491e8f79a5ec3",
+  "created": "2026-12-15T10:56:06",
+  "overview": "The Prophet model expects the price to go from $64.20 to $65.80 (+2.5%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 58 of 100 paths ended higher after 90 trading days (median +2.1%). The backtest, using a 2.22% trailing stop, made money in 60 of 100 runs with an average result of +8.6% and a Sharpe ratio of 0.75, and it passes the rules. Filing sentiment is neutral (53 out of 100), and the filing flags Frequent negative terms: regulatory, outage. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is monitor; not bought because reward/risk 1.12 is below the 1.25 minimum (target $65.80, price $64.20, stop distance $1.42).",
+  "sections": {
+    "Forecast": "The Prophet model expects the price to go from $64.20 to $65.80 (+2.5%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 1.1%), not how well it has predicted future ones.",
+    "Monte Carlo": "Starting from that forecast and adding the stock's usual daily swings, about 58 of 100 simulated paths ended higher after 90 trading days. The middle result was +2.1%, and 90 of 100 fell between -12.9% and +18.1%.",
+    "Backtest": "A 90-day simulation based on the past 3 years of average return and daily swings, using only a 2.22% trailing stop: 60 of 100 runs made money, 3 of 100 lost more than 7.5%, average result +8.6%, Sharpe ratio 0.75. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.",
+    "Sentiment": "Filing tone alone (no analyst coverage was available) score 53 out of 100 (neutral).",
+    "Filing risks": "The latest SEC filing flags 1 risk topic: Frequent negative terms: regulatory, outage.",
+    "Decision": "Pipeline action: monitor. Not bought: reward/risk 1.12 is below the 1.25 minimum (target $65.80, price $64.20, stop distance $1.42)."
+  },
+  "details": {
+    "Monte Carlo detail": "About 100 of 100 paths dropped more than 5% from a high along the way. The confidence score of 50 is a points tally, not a probability: it starts at 50; +10 because more than 55 of 100 paths gained; +5 for a Sharpe ratio above 0; +5 for an average worst dip under 10%. Because it starts from the forecast, this is not a second opinion on it."
+  }
+}

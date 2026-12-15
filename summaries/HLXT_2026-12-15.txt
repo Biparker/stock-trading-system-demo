@@ -1,4 +1,4 @@
-===== HLXT SUMMARY (2026-12-13) =====
+===== HLXT SUMMARY (2026-12-15) =====
 
 OVERVIEW (written by AI)
 The Prophet model expects the price to go from $84.20 to $87.40 (+3.8%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 56 of 100 paths ended higher after 90 trading days (median +2.1%). The backtest, using a 4.68% trailing stop, made money in 66 of 100 runs with an average result of +14.0% and a Sharpe ratio of 1.20, and it passes the rules. Filing sentiment is bullish (62 out of 100), and the filing flags Frequent negative terms: litigation, recall. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is monitor; not bought because reward/risk 0.81 is below the 1.25 minimum (target $87.40, price $84.20, stop distance $3.94).

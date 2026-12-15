@@ -1,4 +1,4 @@
-===== PRMR SUMMARY (2026-12-13) =====
+===== PRMR SUMMARY (2026-12-15) =====
 
 OVERVIEW (written by AI)
 The Prophet model expects the price to go from $41.15 to $43.62 (+6.0%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 60 of 100 paths ended higher after 90 trading days (median +4.4%). You hold 30 shares bought at $38.90, with a trailing stop recorded at $36.81. Filing sentiment is neutral (52 out of 100), and the filing flags Frequent negative terms: write-down, volatility. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is hold.

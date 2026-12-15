@@ -1,11 +1,11 @@
 {
   "ticker": "VRNT",
-  "run_date": "2026-12-13",
+  "run_date": "2026-12-15",
   "model": "gpt-4.1",
   "temperature": 0.2,
   "guidance_version": "2026-12-10.6",
   "facts_hash": "6bc6a203217261019c9518edc1838392cd9e4dc762468edeea72f5ef6ee41029",
-  "created": "2026-12-13T20:01:18",
+  "created": "2026-12-15T10:56:06",
   "overview": "The Prophet model expects the price to go from $96.10 to $100.04 (+4.1%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 51 of 100 paths ended higher after 90 trading days (median +0.8%). The backtest, using a 7.07% trailing stop, made money in 62 of 100 runs with an average result of +9.9% and a Sharpe ratio of 0.90, and it passes the rules. Filing sentiment is neutral (56 out of 100), and the filing flags Frequent negative terms: competition, churn. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is monitor; not bought because reward/risk 0.58 is below the 1.25 minimum (target $100.04, price $96.10, stop distance $6.79).",
   "sections": {
     "Forecast": "The Prophet model expects the price to go from $96.10 to $100.04 (+4.1%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.3%), not how well it has predicted future ones.",

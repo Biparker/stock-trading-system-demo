@@ -1,4 +1,4 @@
-===== CRSN SUMMARY (2026-12-13) =====
+===== CRSN SUMMARY (2026-12-15) =====
 
 OVERVIEW (written by AI)
 The Prophet model expects the price to go from $46.75 to $45.77 (-2.1%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 40 of 100 paths ended higher after 90 trading days (median -4.7%). The backtest, using a 6.86% trailing stop, made money in 62 of 100 runs with an average result of +10.7% and a Sharpe ratio of 0.95, and it passes the rules. Filing sentiment is neutral (54 out of 100), and the filing flags Frequent negative terms: restructuring, markdowns; Elevated inventory levels. The signals conflict, so watch how they develop. The pipeline action is monitor; not bought because 90-day forecast target $45.77 is not above the price $46.75.

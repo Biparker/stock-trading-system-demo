@@ -1,11 +1,11 @@
 {
   "ticker": "FNBK",
-  "run_date": "2026-12-13",
+  "run_date": "2026-12-15",
   "model": "gpt-4.1",
   "temperature": 0.2,
   "guidance_version": "2026-12-10.6",
   "facts_hash": "fce60df1cd27809192faf785a7c2fcff89d4eeb9f44d3b1d1d5ac70fefb8f963",
-  "created": "2026-12-13T20:01:18",
+  "created": "2026-12-15T10:56:06",
   "overview": "The Prophet model expects the price to go from $49.60 to $44.74 (-9.8%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 24 of 100 paths ended higher after 90 trading days (median -10.4%). You hold 25 shares bought at $52.10, with a trailing stop recorded at $48.96. Filing sentiment is bearish (38 out of 100), and the filing flags Frequent negative terms: loan losses, impairment, downgrade; Rising credit provisions. The signals mostly agree on a cautious outlook. The pipeline action is hold.",
   "sections": {
     "Forecast": "The Prophet model expects the price to go from $49.60 to $44.74 (-9.8%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 2.0%), not how well it has predicted future ones.",

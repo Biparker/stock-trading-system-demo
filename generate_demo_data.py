@@ -81,6 +81,17 @@ UNIVERSE = [
          price=72.30, vol=0.18, drift=0.02, ret=-3.4, sent=49.2,
          risk="low", best=2.0, q=0.80, role="monitor",
          risks=["Frequent negative terms: input costs, decreased"]),
+    # Defensive sectors: the screener now covers all 11 sectors, so a weak market can still
+    # surface candidates here when cyclical ones fail. Appended last so earlier tickers keep
+    # their seeds (SEED + index) and their sample data does not change.
+    dict(ticker="KSTL", name="Kestrel Telecom Group", sector="Communication Services",
+         price=38.60, vol=0.20, drift=0.06, ret=8.0, sent=60.5,
+         risk="low", best=2.0, q=1.30, role="buy",
+         risks=["Frequent negative terms: churn, capital spending"]),
+    dict(ticker="BWUT", name="Brightwater Utilities Co.", sector="Utilities",
+         price=64.20, vol=0.16, drift=0.03, ret=2.5, sent=53.0,
+         risk="low", best=2.0, q=0.75, role="monitor",
+         risks=["Frequent negative terms: regulatory, outage"]),
 ]
 
 

@@ -1,0 +1,24 @@
+===== BWUT SUMMARY (2026-12-15) =====
+
+OVERVIEW (written by AI)
+The Prophet model expects the price to go from $64.20 to $65.80 (+2.5%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 58 of 100 paths ended higher after 90 trading days (median +2.1%). The backtest, using a 2.22% trailing stop, made money in 60 of 100 runs with an average result of +8.6% and a Sharpe ratio of 0.75, and it passes the rules. Filing sentiment is neutral (53 out of 100), and the filing flags Frequent negative terms: regulatory, outage. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is monitor; not bought because reward/risk 1.12 is below the 1.25 minimum (target $65.80, price $64.20, stop distance $1.42).
+
+FORECAST
+The Prophet model expects the price to go from $64.20 to $65.80 (+2.5%) over its forecast period. Its confidence of 0.60 reflects how closely the model fits PAST prices (typical error 1.1%), not how well it has predicted future ones.
+
+MONTE CARLO
+Starting from that forecast and adding the stock's usual daily swings, about 58 of 100 simulated paths ended higher after 90 trading days. The middle result was +2.1%, and 90 of 100 fell between -12.9% and +18.1%.
+
+BACKTEST
+A 90-day simulation based on the past 3 years of average return and daily swings, using only a 2.22% trailing stop: 60 of 100 runs made money, 3 of 100 lost more than 7.5%, average result +8.6%, Sharpe ratio 0.75. It PASSES the rule of Sharpe above 0.2, average result of at least 2%, and fewer than 5 of 100 losing more than 7.5%. It is a simulation, not a replay of actual trades, and ignores trading costs.
+
+SENTIMENT
+Filing tone alone (no analyst coverage was available) score 53 out of 100 (neutral).
+
+FILING RISKS
+The latest SEC filing flags 1 risk topic: Frequent negative terms: regulatory, outage.
+
+DECISION
+Pipeline action: monitor. Not bought: reward/risk 1.12 is below the 1.25 minimum (target $65.80, price $64.20, stop distance $1.42).
+
+[model gpt-4.1, temperature 0.2, guidance 2026-12-10.6, facts hash 5b94005887cf]

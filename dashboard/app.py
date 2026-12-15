@@ -189,7 +189,7 @@ st.caption(
 
 # ── How it works: pipeline diagram ───────────────────────────────────────────
 _PIPE_STEPS = [
-    ("1", "Screen",      "Large-cap list; drop sharp 20-day fallers",           "#4C78A8", False),
+    ("1", "Screen",      "Large caps in all 11 sectors; drop sharp 20-day fallers", "#4C78A8", False),
     ("2", "Forecast",    "Prophet 90-day price forecast",                       "#54A24B", False),
     ("3", "Sentiment",   "SEC filing tone + analyst consensus, 0-100",          "#B279A2", True),
     ("4", "Backtest",    "Buy once, trailing stop, 90 days; Sharpe / return / loss gates", "#E8833A", False),

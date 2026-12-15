@@ -78,5 +78,23 @@
     "quote": "(sample text)"
    }
   ]
+ },
+ "KSTL": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: churn, capital spending",
+    "quote": "(sample text)"
+   }
+  ]
+ },
+ "BWUT": {
+  "version": 2,
+  "risks": [
+   {
+    "topic": "Frequent negative terms: regulatory, outage",
+    "quote": "(sample text)"
+   }
+  ]
  }
 }

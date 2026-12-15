@@ -1,0 +1,60 @@
+{
+ "ticker": "BWUT",
+ "methodology": "ATR-based trailing stop + Prophet drift signal (SAMPLE DATA)",
+ "atr14": 0.71,
+ "atr_pct_of_price": 1.11,
+ "parkinson_sigma_pct": 1.01,
+ "stage2_pass": true,
+ "recommended_stop": "2.0xATR (2.22%)",
+ "results": {
+  "1.5xATR (2.00%)": {
+   "multiplier": 1.5,
+   "stop_pct": 2.0,
+   "sharpe": 0.5555,
+   "mean_ret_pct": 6.32,
+   "median_ret_pct": 5.81,
+   "p_loss_gt5": 2.94,
+   "p_loss_tol": 4.22,
+   "p_profit": 57.2,
+   "p_profit_gt5": 43.2,
+   "avg_stops_yr": 0.171
+  },
+  "2.0xATR (2.22%)": {
+   "multiplier": 2.0,
+   "stop_pct": 2.2174,
+   "sharpe": 0.75,
+   "mean_ret_pct": 8.62,
+   "median_ret_pct": 7.93,
+   "p_loss_gt5": 2.58,
+   "p_loss_tol": 3.09,
+   "p_profit": 59.8,
+   "p_profit_gt5": 45.8,
+   "avg_stops_yr": 0.128
+  },
+  "2.5xATR (2.77%)": {
+   "multiplier": 2.5,
+   "stop_pct": 2.7717,
+   "sharpe": 0.5583,
+   "mean_ret_pct": 6.0,
+   "median_ret_pct": 5.52,
+   "p_loss_gt5": 2.59,
+   "p_loss_tol": 3.79,
+   "p_profit": 57.3,
+   "p_profit_gt5": 43.3,
+   "avg_stops_yr": 0.102
+  },
+  "3.0xATR (3.33%)": {
+   "multiplier": 3.0,
+   "stop_pct": 3.3261,
+   "sharpe": 0.429,
+   "mean_ret_pct": 4.88,
+   "median_ret_pct": 4.49,
+   "p_loss_gt5": 2.52,
+   "p_loss_tol": 4.13,
+   "p_profit": 55.6,
+   "p_profit_gt5": 41.6,
+   "avg_stops_yr": 0.085
+  }
+ },
+ "accounting_version": 7
+}

@@ -1,4 +1,4 @@
-===== STFD SUMMARY (2026-12-13) =====
+===== STFD SUMMARY (2026-12-15) =====
 
 OVERVIEW (written by AI)
 The Prophet model expects the price to go from $72.30 to $69.84 (-3.4%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 38 of 100 paths ended higher after 90 trading days (median -3.1%). The backtest, using a 2.49% trailing stop, made money in 60 of 100 runs with an average result of +8.3% and a Sharpe ratio of 0.80, and it passes the rules. Filing sentiment is neutral (49 out of 100), and the filing flags Frequent negative terms: input costs, decreased. The signals mostly agree on a cautious outlook. The pipeline action is monitor; not bought because 90-day forecast target $69.84 is not above the price $72.30.

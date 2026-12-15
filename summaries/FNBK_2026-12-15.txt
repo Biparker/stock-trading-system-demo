@@ -1,4 +1,4 @@
-===== FNBK SUMMARY (2026-12-13) =====
+===== FNBK SUMMARY (2026-12-15) =====
 
 OVERVIEW (written by AI)
 The Prophet model expects the price to go from $49.60 to $44.74 (-9.8%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 24 of 100 paths ended higher after 90 trading days (median -10.4%). You hold 25 shares bought at $52.10, with a trailing stop recorded at $48.96. Filing sentiment is bearish (38 out of 100), and the filing flags Frequent negative terms: loan losses, impairment, downgrade; Rising credit provisions. The signals mostly agree on a cautious outlook. The pipeline action is hold.

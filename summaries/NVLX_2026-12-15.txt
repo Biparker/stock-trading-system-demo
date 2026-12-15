@@ -1,4 +1,4 @@
-===== NVLX SUMMARY (2026-12-13) =====
+===== NVLX SUMMARY (2026-12-15) =====
 
 OVERVIEW (written by AI)
 The Prophet model expects the price to go from $138.40 to $164.00 (+18.5%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 72 of 100 paths ended higher after 90 trading days (median +16.8%). The backtest, using a 6.58% trailing stop, made money in 69 of 100 runs with an average result of +16.2% and a Sharpe ratio of 1.45, and it passes the rules. Filing sentiment is bullish (66 out of 100), and the filing flags Frequent negative terms: supply constraints, impairment. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is buy.

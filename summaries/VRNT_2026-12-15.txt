@@ -1,4 +1,4 @@
-===== VRNT SUMMARY (2026-12-13) =====
+===== VRNT SUMMARY (2026-12-15) =====
 
 OVERVIEW (written by AI)
 The Prophet model expects the price to go from $96.10 to $100.04 (+4.1%), with confidence 0.60 based on past price fit. In the Monte Carlo simulation about 51 of 100 paths ended higher after 90 trading days (median +0.8%). The backtest, using a 7.07% trailing stop, made money in 62 of 100 runs with an average result of +9.9% and a Sharpe ratio of 0.90, and it passes the rules. Filing sentiment is neutral (56 out of 100), and the filing flags Frequent negative terms: competition, churn. The signals mostly agree on an upward bias; watch the flagged risks. The pipeline action is monitor; not bought because reward/risk 0.58 is below the 1.25 minimum (target $100.04, price $96.10, stop distance $6.79).
