@@ -1503,6 +1503,13 @@ with tab8:
                        "A short track record is mostly noise: judge the strategy over "
                        "many trades and several months, not days.")
 
+    st.divider()
+    st.markdown("**Evidence: results to date**")
+    st.image(str(Path(__file__).parent / "assets" / "benchmark_evidence.png"),
+             caption="Return on dollars invested, July to mid-December 2026: your trades "
+                     "(+0.18%) vs. the same dollars in sector ETFs (-0.67%) and SPY.",
+             width='stretch')
+
 # ── Footer ────────────────────────────────────────────────────────────────────
 st.divider()
 st.caption(
